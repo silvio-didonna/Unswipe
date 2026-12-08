@@ -1,0 +1,142 @@
+package io.github.silviodidonna.unswipe.data
+
+import io.github.silviodidonna.unswipe.data.db.MessageEntity
+import io.github.silviodidonna.unswipe.data.db.RemovalReason
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class NotificationRepositoryTest {
+  private val dao = FakeEntryDao()
+  private val ignored = FakeIgnoredAppDao()
+  private val repo = NotificationRepository(dao, ignored)
+
+  private fun msg(text: String) = MessageEntity(entryId = 0, sender = "Ann", time = 5, text = text)
+
+  @Test fun identicalUpdateIsSkipped() = runTest {
+    assertNotNull(repo.insert(entry()))
+    assertNull(repo.insert(entry(time = 2_000)))
+    assertEquals(1, dao.entries.value.size)
+  }
+
+  @Test fun changedTextCreatesNewEntry() = runTest {
+    repo.insert(entry())
+    assertNotNull(repo.insert(entry(text = "changed")))
+    assertEquals(2, dao.entries.value.size)
+  }
+
+  @Test fun sameTextOnOtherKeyIsStored() = runTest {
+    repo.insert(entry(key = "a"))
+    assertNotNull(repo.insert(entry(key = "b")))
+  }
+
+  @Test fun newMessageCreatesNewEntryAndIdenticalMessagesAreSkipped() = runTest {
+    repo.insert(entry(), listOf(msg("one")))
+    assertNull(repo.insert(entry(), listOf(msg("one"))))
+    assertNotNull(repo.insert(entry(), listOf(msg("one"), msg("two"))))
+    assertEquals(listOf("one", "one", "two"), dao.messages.map { it.text })
+    assertEquals(setOf(2L), dao.messages.drop(1).map { it.entryId }.toSet())
+  }
+
+  @Test fun ignoredAppIsNotStored() = runTest {
+    repo.ignoreApp("com.example.chat", deleteHistory = false)
+    assertNull(repo.insert(entry()))
+  }
+
+  @Test fun ignoreAppKeepsHistoryUnlessAsked() = runTest {
+    repo.insert(entry())
+    assertEquals(emptyList<String>(), repo.ignoreApp("com.example.chat", deleteHistory = false))
+    assertEquals(1, dao.entries.value.size)
+  }
+
+  @Test fun ignoreAppWithDeleteReturnsAttachmentFiles() = runTest {
+    val id = repo.insert(entry())!!
+    repo.addAttachment(id, "a.bin")
+    repo.insert(entry(key = "other", pkg = "com.other"))
+    assertEquals(listOf("a.bin"), repo.ignoreApp("com.example.chat", deleteHistory = true))
+    assertEquals(listOf("com.other"), dao.entries.value.map { it.packageName })
+  }
+
+  @Test fun removalIsRecordedOnNewestEntryOnly() = runTest {
+    repo.insert(entry(text = "v1"))
+    repo.insert(entry(text = "v2"))
+    repo.recordRemoval("k1", 9_000, RemovalReason.Swiped)
+    val (v1, v2) = dao.entries.value
+    assertNull(v1.removalReason)
+    assertEquals(RemovalReason.Swiped, v2.removalReason)
+    assertEquals(9_000L, v2.removalTime)
+  }
+
+  @Test fun lateRemovalDoesNotOverwriteEarlierOne() = runTest {
+    repo.insert(entry())
+    repo.recordRemoval("k1", 1_000, RemovalReason.Swiped)
+    repo.recordRemoval("k1", 2_000, RemovalReason.Cancelled)
+    val e = dao.entries.value.single()
+    assertEquals(RemovalReason.Swiped, e.removalReason)
+    assertEquals(1_000L, e.removalTime)
+  }
+
+  @Test fun repostAfterRemovalIsStoredAsNewEntry() = runTest {
+    repo.insert(entry())
+    repo.recordRemoval("k1", 1_000, RemovalReason.Swiped)
+    assertNotNull(repo.insert(entry(time = 3_000)))
+    assertEquals(2, dao.entries.value.size)
+  }
+
+  @Test fun deleteAllReturnsAllAttachmentFilesAndEmptiesEverything() = runTest {
+    val a = repo.insert(entry(key = "a"), listOf(msg("x")))!!
+    val b = repo.insert(entry(key = "b", pkg = "com.other"))!!
+    repo.addAttachment(a, "a.bin")
+    repo.addAttachment(b, "b.bin")
+    assertEquals(listOf("a.bin", "b.bin"), repo.deleteAll())
+    assertEquals(emptyList<Any>(), dao.entries.value)
+    assertEquals(emptyList<Any>(), dao.messages)
+    assertEquals(emptyList<Any>(), dao.attachments)
+  }
+
+  @Test fun eachRemovalReasonIsStored() = runTest {
+    RemovalReason.entries.forEach { reason ->
+      repo.insert(entry(key = reason.name))
+      repo.recordRemoval(reason.name, 1, reason)
+    }
+    assertEquals(RemovalReason.entries, dao.entries.value.map { it.removalReason })
+  }
+
+  @Test fun removalOfUnknownKeyChangesNothing() = runTest {
+    repo.insert(entry())
+    repo.recordRemoval("nope", 1, RemovalReason.Cleared)
+    assertNull(dao.entries.value.single().removalReason)
+  }
+
+  @Test fun deleteEntryReturnsItsAttachmentFilesAndRemovesRows() = runTest {
+    val id = repo.insert(entry(), listOf(msg("x")))!!
+    repo.addAttachment(id, "a.bin")
+    repo.addAttachment(id, "b.bin")
+    assertEquals(listOf("a.bin", "b.bin"), repo.deleteEntry(id))
+    assertEquals(emptyList<Any>(), dao.entries.value)
+    assertEquals(emptyList<Any>(), dao.attachments)
+  }
+
+  @Test fun filterByApp() = runTest {
+    repo.insert(entry(key = "a", pkg = "p1"))
+    repo.insert(entry(key = "b", pkg = "p2"))
+    assertEquals(listOf("p2"), repo.observeEntries("p2").first().map { it.packageName })
+    assertEquals(2, repo.observeEntries().first().size)
+  }
+
+  @Test fun searchSendsSafeQueryAndBlankListsAll() = runTest {
+    repo.insert(entry())
+    repo.search("""hel "lo""", "p").first()
+    assertEquals("\"hel\"* \"lo\"*", dao.lastFtsQuery)
+    assertEquals(1, repo.search("  ").first().size)
+  }
+
+  @Test fun orphanFilesAreOnDiskButNotReferenced() = runTest {
+    val id = repo.insert(entry())!!
+    repo.addAttachment(id, "keep.bin")
+    assertEquals(listOf("stray.bin"), repo.orphanFiles(listOf("keep.bin", "stray.bin")))
+  }
+}

@@ -1,0 +1,129 @@
+package io.github.silviodidonna.unswipe.data
+
+import io.github.silviodidonna.unswipe.data.db.AttachmentEntity
+import io.github.silviodidonna.unswipe.data.db.EntryDao
+import io.github.silviodidonna.unswipe.data.db.EntryEntity
+import io.github.silviodidonna.unswipe.data.db.IgnoredAppDao
+import io.github.silviodidonna.unswipe.data.db.IgnoredAppEntity
+import io.github.silviodidonna.unswipe.data.db.MessageEntity
+import io.github.silviodidonna.unswipe.data.db.RemovalReason
+import io.github.silviodidonna.unswipe.data.retention.RetentionStore
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+
+/** In-memory stand-in: Room DAOs need a device (SQLCipher native libs), see the PR notes. */
+class FakeEntryDao : EntryDao() {
+  val entries = MutableStateFlow<List<EntryEntity>>(emptyList())
+  val messages = mutableListOf<MessageEntity>()
+  val attachments = mutableListOf<AttachmentEntity>()
+  var lastFtsQuery: String? = null
+  private var nextId = 1L
+
+  override suspend fun insertEntry(entry: EntryEntity): Long {
+    val id = nextId++
+    entries.value += entry.copy(id = id)
+    return id
+  }
+
+  override suspend fun insertMessages(messages: List<MessageEntity>) {
+    this.messages += messages
+  }
+
+  override suspend fun insertAttachment(attachment: AttachmentEntity): Long {
+    attachments += attachment
+    return attachments.size.toLong()
+  }
+
+  override suspend fun latestForKey(key: String) = entries.value.lastOrNull { it.notificationKey == key }
+
+  override suspend fun messagesOf(entryId: Long) = messages.filter { it.entryId == entryId }
+
+  override fun observeMessages(entryId: Long): Flow<List<MessageEntity>> = flowOf(messages.filter { it.entryId == entryId })
+
+  override fun observeEntries(packageName: String?): Flow<List<EntryEntity>> =
+    entries.map { list -> list.filter { packageName == null || it.packageName == packageName } }
+
+  override fun search(ftsQuery: String, packageName: String?): Flow<List<EntryEntity>> {
+    lastFtsQuery = ftsQuery
+    return flowOf(emptyList())
+  }
+
+  override fun observeAttachments(entryId: Long): Flow<List<AttachmentEntity>> =
+    flowOf(attachments.filter { it.entryId == entryId })
+
+  override suspend fun allAttachmentFiles() = attachments.map { it.fileName }
+
+  override suspend fun recordRemoval(key: String, time: Long, reason: RemovalReason): Int {
+    val last = latestForKey(key)?.takeIf { it.removalReason == null } ?: return 0
+    entries.value = entries.value.map { if (it.id == last.id) it.copy(removalTime = time, removalReason = reason) else it }
+    return 1
+  }
+
+  private fun filesOf(ids: Set<Long>) = attachments.filter { it.entryId in ids }.map { it.fileName }
+
+  private fun remove(ids: Set<Long>) {
+    entries.value = entries.value.filter { it.id !in ids }
+    messages.removeAll { it.entryId in ids }
+    attachments.removeAll { it.entryId in ids } // the real database cascades
+  }
+
+  override suspend fun filesOfEntry(id: Long) = filesOf(setOf(id))
+
+  override suspend fun filesOfApp(packageName: String) =
+    filesOf(entries.value.filter { it.packageName == packageName }.map { it.id }.toSet())
+
+  override suspend fun filesBefore(cutoff: Long) =
+    filesOf(entries.value.filter { it.postTime < cutoff }.map { it.id }.toSet())
+
+  override suspend fun deleteEverything() = remove(entries.value.map { it.id }.toSet())
+
+  override suspend fun deleteById(id: Long) = remove(setOf(id))
+
+  override suspend fun deleteByApp(packageName: String) =
+    remove(entries.value.filter { it.packageName == packageName }.map { it.id }.toSet())
+
+  override suspend fun deleteBefore(cutoff: Long) =
+    remove(entries.value.filter { it.postTime < cutoff }.map { it.id }.toSet())
+}
+
+class FakeIgnoredAppDao : IgnoredAppDao {
+  val apps = MutableStateFlow<List<IgnoredAppEntity>>(emptyList())
+
+  override suspend fun ignore(app: IgnoredAppEntity) {
+    if (app !in apps.value) apps.value += app
+  }
+
+  override suspend fun unignore(packageName: String) {
+    apps.value = apps.value.filter { it.packageName != packageName }
+  }
+
+  override suspend fun isIgnored(packageName: String) = apps.value.any { it.packageName == packageName }
+
+  override fun observeAll() = apps
+}
+
+class FakeRetentionStore(override var lastRunMillis: Long? = null) : RetentionStore
+
+class MutableClock(var millis: Long) : Clock() {
+  override fun getZone() = ZoneOffset.UTC
+
+  override fun withZone(zone: java.time.ZoneId) = this
+
+  override fun instant(): Instant = Instant.ofEpochMilli(millis)
+}
+
+fun entry(
+  key: String = "k1",
+  text: String? = "hello",
+  pkg: String = "com.example.chat",
+  time: Long = 1_000,
+  title: String? = "Title",
+) = EntryEntity(
+  packageName = pkg, appLabel = "Chat", title = title, text = text, bigText = null,
+  postTime = time, channelId = null, category = null, notificationKey = key,
+)
