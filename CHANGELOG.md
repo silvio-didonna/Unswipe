@@ -36,6 +36,10 @@ First release (versionCode 100), distributed as a signed APK on GitHub Releases 
   stops.
 - Optional Lock with biometrics or device credential, an immediate, 1 or
   5 minute grace period, and a hidden recent-apps preview while it is on.
+- "Keep recording on" screen with steps against phones that stop background
+  apps (battery settings, brand-specific autostart steps, lock in recents),
+  a one-time offer on the timeline, and a card when no new notification was
+  saved for 12 hours (6, 12, 24 or 48 hours in Settings). No new permissions.
 
 ### Security and privacy
 
