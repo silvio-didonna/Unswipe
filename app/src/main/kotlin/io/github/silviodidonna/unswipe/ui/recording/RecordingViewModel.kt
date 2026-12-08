@@ -8,6 +8,7 @@ import io.github.silviodidonna.unswipe.data.capture.Housekeeping
 import io.github.silviodidonna.unswipe.data.settings.SettingsRepository
 import io.github.silviodidonna.unswipe.service.ListenerStatus
 import io.github.silviodidonna.unswipe.service.RecordingEnvironment
+import io.github.silviodidonna.unswipe.service.restartListenerUntilConnected
 import io.github.silviodidonna.unswipe.ui.StartupGate
 import java.time.Clock
 import javax.inject.Inject
@@ -16,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -32,6 +34,7 @@ class RecordingViewModel @Inject constructor(
   private val clock: Clock,
   startupGate: StartupGate,
 ) : ViewModel() {
+  private var restarts = 0 // per ViewModel, which lives as long as the process in practice
   private val granted = MutableStateFlow(env.accessGranted())
   private val onboardingDone = MutableStateFlow(env.onboardingDone)
 
@@ -76,7 +79,11 @@ class RecordingViewModel @Inject constructor(
       }
     }
     viewModelScope.launch {
-      combine(granted, status.connected) { g, c -> g && !c }.filter { it }.collect { env.requestRebind() }
+      // collectLatest cancels the fallback as soon as the listener connects or access is revoked.
+      combine(granted, status.connected) { g, c -> g && !c }.filter { it }.collectLatest {
+        env.requestRebind()
+        restartListenerUntilConnected({ status.connected.value }, env::restartListenerComponent, { restarts }, { restarts++ })
+      }
     }
   }
 
