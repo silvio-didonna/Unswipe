@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Holds the [LockController] across rotations; a new process starts locked again. */
 @HiltViewModel
-class LockViewModel internal constructor(settings: SettingsRepository, now: () -> Long) : ViewModel() {
+class LockViewModel internal constructor(private val settings: SettingsRepository, now: () -> Long) : ViewModel() {
   @Inject constructor(settings: SettingsRepository) : this(settings, SystemClock::elapsedRealtime)
 
   private val controller = LockController(now)
@@ -37,4 +37,21 @@ class LockViewModel internal constructor(settings: SettingsRepository, now: () -
   fun onStop() = controller.onStop()
 
   fun unlock() = controller.unlock()
+
+  // Lives here, not in a lambda: a rotation recreates the activity and DeviceAuth with it, losing any lambda.
+  private var enableAfterAuth = false
+
+  /** The next successful authentication turns the Lock on instead of unlocking (Settings, DECISIONS #15). */
+  fun requestEnable() { enableAfterAuth = true }
+
+  fun onAuthenticated() {
+    if (enableAfterAuth) {
+      enableAfterAuth = false
+      settings.setLockEnabled(true)
+    } else {
+      unlock()
+    }
+  }
+
+  fun onAuthFailed() { enableAfterAuth = false }
 }

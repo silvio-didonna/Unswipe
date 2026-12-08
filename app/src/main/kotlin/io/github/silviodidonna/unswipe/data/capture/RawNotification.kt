@@ -6,6 +6,9 @@ sealed interface ImageSource {
 
   /** An android.graphics.Bitmap, typed as Any so the capture model stays testable on the JVM. */
   class Bitmap(val bitmap: Any) : ImageSource
+
+  /** An android.graphics.drawable.Icon (EXTRA_PICTURE_ICON, API 31+), typed as Any for the same reason. */
+  class Icon(val icon: Any) : ImageSource
 }
 
 data class RawMessage(val sender: String?, val time: Long, val text: String, val image: ImageSource? = null)

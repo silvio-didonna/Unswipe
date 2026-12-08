@@ -1,7 +1,8 @@
 # Least permissions: no WorkManager, no QUERY_ALL_PACKAGES
 
 The app requests only `USE_BIOMETRIC` (and `USE_FINGERPRINT`, added by
-androidx.biometric). WorkManager is not used, even though it is the usual tool
+androidx.biometric). The merged manifest also has androidx.core's signature-level
+`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which only our own signature can use; it is kept. WorkManager is not used, even though it is the usual tool
 for periodic cleanup, because it merges `ACCESS_NETWORK_STATE`, `WAKE_LOCK`,
 `RECEIVE_BOOT_COMPLETED` and `FOREGROUND_SERVICE` into the manifest; retention
 cleanup runs from the always-bound notification listener and on app start.

@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.silviodidonna.unswipe.R
+import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import io.github.silviodidonna.unswipe.data.export.ExportFormat
 import java.io.OutputStream
 
@@ -47,7 +48,7 @@ fun rememberExportLauncher(onExport: (ExportFormat, () -> Unit, () -> OutputStre
 /** Warning shown before the file picker. Shown while [visible]; [onChoose] gets the chosen format. */
 @Composable
 fun ExportDialog(visible: Boolean, onDismiss: () -> Unit, onChoose: (ExportFormat) -> Unit) {
-  if (!visible) return
+  if (!visible || LocalAppLocked.current) return
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.export_title)) },

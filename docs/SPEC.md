@@ -81,6 +81,8 @@ Status: draft, to confirm before phase 2. Settled choices live in
 Requested in the manifest, nothing else:
 - `USE_BIOMETRIC` (normal, granted at install, no prompt) for the optional
   lock; `USE_FINGERPRINT` is added by androidx.biometric for Android 8.x.
+- `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`: signature-level, defined by androidx.core
+  for the app's own receivers (before Android 13); not a request for system access, kept on purpose.
 
 Special access, not a manifest permission:
 - Notification access, granted by the user from system settings, with an

@@ -107,7 +107,7 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
           !on -> viewModel.setLockEnabled(false)
           auth == null -> Unit
           !auth.canEnforce() -> scope.launch { snackbar.showSnackbar(noScreenLock) }
-          else -> auth.authenticate { viewModel.setLockEnabled(true) }
+          else -> auth.authenticateToEnableLock()
         }
       },
       onGrace = viewModel::setLockGraceMinutes,

@@ -4,6 +4,7 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ksp)
   alias(libs.plugins.hilt)
+  alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -17,6 +18,7 @@ android {
     targetSdk = 37
     versionCode = 1
     versionName = "0.1.0"
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -24,6 +26,10 @@ android {
   }
   buildFeatures {
     compose = true
+  }
+  testOptions {
+    // Robolectric needs the merged resources and manifest to run Compose tests on the JVM.
+    unitTests.isIncludeAndroidResources = true
   }
   lint {
     warningsAsErrors = true
@@ -64,4 +70,15 @@ dependencies {
 
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
+
+  testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.test.ext.junit)
+  testImplementation(platform(libs.androidx.compose.bom))
+  testImplementation(libs.androidx.compose.ui.test.junit4)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
+  debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+  androidTestImplementation(libs.androidx.test.runner)
+  androidTestImplementation(libs.androidx.test.ext.junit)
 }

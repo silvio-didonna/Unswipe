@@ -1,0 +1,136 @@
+package io.github.silviodidonna.unswipe.ui.screens
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.silviodidonna.unswipe.R
+import io.github.silviodidonna.unswipe.data.IgnoredAppInfo
+import io.github.silviodidonna.unswipe.data.db.AppSummary
+import io.github.silviodidonna.unswipe.data.entry
+import io.github.silviodidonna.unswipe.ui.apps.AppsContent
+import io.github.silviodidonna.unswipe.ui.ignored.IgnoredContent
+import io.github.silviodidonna.unswipe.ui.common.TimelineItem
+import io.github.silviodidonna.unswipe.ui.timeline.TimelineContent
+import io.github.silviodidonna.unswipe.ui.timeline.TimelineUiState
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class TimelineAndListsTest {
+  @get:Rule val rule = createComposeRule()
+
+  private val apps = listOf(AppSummary("com.example.chat", "Chat", 2, 2_000), AppSummary("com.example.mail", "Mail", 1, 1_000))
+  private val items = listOf(
+    TimelineItem.Header(LocalDate.of(2026, 1, 2), 1_000),
+    TimelineItem.Row(entry(key = "a", title = "Lunch?", text = "Noon at the usual place", time = 1_000).copy(id = 7)),
+  )
+
+  private fun timeline(
+    state: TimelineUiState,
+    onOpenEntry: (Long) -> Unit = {},
+    onSwipedOnly: (Boolean) -> Unit = {},
+    onBack: (() -> Unit)? = null,
+    onExport: () -> Unit = {},
+  ) = rule.setContent {
+    TestTheme {
+      TimelineContent(
+        state = state, snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = onSwipedOnly, onAppFilter = {},
+        onLoadMore = {}, onOpenEntry = onOpenEntry, onOpenApps = {}, onOpenSettings = {}, onBack = onBack, onExport = onExport,
+        onIgnore = {}, onDelete = {},
+      )
+    }
+  }
+
+  @Test fun emptyTimelineShowsHint() {
+    timeline(TimelineUiState())
+    rule.onNodeWithText(str(R.string.timeline_empty)).assertExists()
+  }
+
+  @Test fun emptySearchResultSaysNothingMatches() {
+    timeline(TimelineUiState(query = "zzz"))
+    rule.onNodeWithText(str(R.string.search_empty)).assertExists()
+  }
+
+  @Test fun rowOpensItsEntry() {
+    var opened: Long? = null
+    timeline(TimelineUiState(items = items), onOpenEntry = { opened = it })
+    rule.onNodeWithText("Lunch?").performClick()
+    assertEquals(7L, opened)
+  }
+
+  @Test fun swipedFilterReflectsAndTogglesState() {
+    var requested: Boolean? = null
+    timeline(TimelineUiState(items = items), onSwipedOnly = { requested = it })
+    rule.onNodeWithText(str(R.string.filter_swiped)).assertIsNotSelected().performClick()
+    assertEquals(true, requested)
+  }
+
+  @Test fun swipedFilterShowsSelectedWhenActive() {
+    timeline(TimelineUiState(items = items, swipedOnly = true))
+    rule.onNodeWithText(str(R.string.filter_swiped)).assertIsSelected()
+  }
+
+  @Test fun appMenuOnlyInsideOneAppAndBackOnlyWhenGiven() {
+    timeline(TimelineUiState(items = items))
+    rule.onNodeWithContentDescription(str(R.string.more_options)).assertDoesNotExist()
+    rule.onNodeWithContentDescription(str(R.string.back)).assertDoesNotExist()
+  }
+
+  @Test fun appTimelineHasMenuAndBack() {
+    var exported = false
+    var back = false
+    timeline(TimelineUiState(items = items, packageName = "com.example.chat", apps = apps), onBack = { back = true }, onExport = { exported = true })
+    rule.onNodeWithContentDescription(str(R.string.back)).performClick()
+    rule.onNodeWithContentDescription(str(R.string.more_options)).performClick()
+    rule.onNodeWithText(str(R.string.export_app)).performClick()
+    assertTrue(back && exported)
+  }
+
+  @Test fun appsListShowsCountsAndDeletesOrOpens() {
+    var opened: String? = null
+    var deleted: String? = null
+    rule.setContent {
+      TestTheme { AppsContent(apps, SnackbarHostState(), onOpenApp = { opened = it }, onBack = {}, onDelete = { deleted = it }) }
+    }
+    rule.onNodeWithText("2 notifications").assertExists()
+    rule.onNodeWithText("1 notification").assertExists()
+    rule.onNodeWithText("Mail").performClick()
+    rule.onNode(hasContentDescription(str(R.string.delete_app_cd, "Chat"))).performClick()
+    assertEquals("com.example.mail", opened)
+    assertEquals("com.example.chat", deleted)
+  }
+
+  @Test fun appsListEmptyState() {
+    rule.setContent { TestTheme { AppsContent(emptyList(), SnackbarHostState(), {}, {}, {}) } }
+    rule.onNodeWithText(str(R.string.timeline_empty)).assertExists()
+  }
+
+  @Test fun ignoredListUnignoresAndFallsBackToPackageName() {
+    var unignored: String? = null
+    rule.setContent {
+      TestTheme {
+        IgnoredContent(listOf(IgnoredAppInfo("com.example.old", null, 3), IgnoredAppInfo("com.example.chat", "Chat", 0)), { unignored = it }, {})
+      }
+    }
+    rule.onNodeWithText("com.example.old").assertExists()
+    rule.onNodeWithText("Chat").assertExists()
+    rule.onAllNodesWithText(str(R.string.unignore))[0].performClick()
+    assertEquals("com.example.old", unignored)
+  }
+
+  @Test fun ignoredListEmptyState() {
+    rule.setContent { TestTheme { IgnoredContent(emptyList(), {}, {}) } }
+    rule.onNodeWithText(str(R.string.ignored_empty)).assertExists()
+  }
+}

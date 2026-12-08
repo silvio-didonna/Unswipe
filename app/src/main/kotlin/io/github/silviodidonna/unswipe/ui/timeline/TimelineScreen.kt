@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.silviodidonna.unswipe.R
+import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
 import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
@@ -182,7 +183,7 @@ private fun AppMenu(onExport: () -> Unit, onIgnore: () -> Unit, onDelete: () -> 
   IconButton(onClick = { open = true }) {
     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
   }
-  DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+  DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
     DropdownMenuItem(text = { Text(stringResource(R.string.export_app)) }, onClick = { open = false; onExport() })
     DropdownMenuItem(text = { Text(stringResource(R.string.ignore_app)) }, onClick = { open = false; onIgnore() })
     DropdownMenuItem(text = { Text(stringResource(R.string.delete_app_history)) }, onClick = { open = false; onDelete() })
@@ -231,7 +232,7 @@ private fun FilterRow(
           onClick = { open = true },
           label = { Text(state.appLabel ?: stringResource(R.string.filter_app)) },
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
           DropdownMenuItem(text = { Text(stringResource(R.string.filter_all_apps)) }, onClick = { open = false; onAppFilter(null) })
           state.apps.forEach { app ->
             DropdownMenuItem(text = { Text(app.appLabel) }, onClick = { open = false; onAppFilter(app.packageName) })

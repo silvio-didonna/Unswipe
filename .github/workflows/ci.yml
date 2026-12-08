@@ -21,12 +21,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build, lint and unit tests
-        run: ./gradlew assembleDebug lint testDebugUnitTest
+      # verifyRoborazziDebug runs all unit tests and also compares the screenshots with src/test/screenshots.
+      - name: Build, lint, unit tests and screenshot verification
+        run: ./gradlew assembleDebug lint verifyRoborazziDebug
 
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: reports
-          path: '**/build/reports/'
+          path: |
+            **/build/reports/
+            app/build/outputs/roborazzi/
