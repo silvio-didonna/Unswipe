@@ -1,5 +1,6 @@
 package io.github.silviodidonna.unswipe.data
 
+import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.data.db.AttachmentEntity
 import io.github.silviodidonna.unswipe.data.db.EntryDao
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
@@ -10,6 +11,17 @@ import io.github.silviodidonna.unswipe.data.db.MessageEntity
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+
+/** An [entry] with its Messages and Attachments. */
+data class EntryWithDetails(
+  val entry: EntryEntity,
+  val messages: List<MessageEntity>,
+  val attachments: List<AttachmentEntity>,
+)
+
+/** An Ignored app and how many of its Entries are still stored; [appLabel] is null when none are. */
+data class IgnoredAppInfo(val packageName: String, val appLabel: String?, val count: Int)
 
 /** Attachment file names returned by delete functions must be deleted by the caller. */
 class NotificationRepository @Inject constructor(
@@ -47,11 +59,44 @@ class NotificationRepository @Inject constructor(
     return dropped.map { it.fileName }
   }
 
-  fun observeEntries(packageName: String? = null): Flow<List<EntryEntity>> = entries.observeEntries(packageName)
+  /** Newest first; the UI pages by raising [limit]. [swipedOnly] keeps Entries whose Removal reason is Swiped. */
+  fun observeEntries(
+    packageName: String? = null,
+    swipedOnly: Boolean = false,
+    limit: Int = PAGE_SIZE,
+  ): Flow<List<EntryEntity>> = entries.observeEntries(packageName, swipedOnly, limit)
 
   /** Full-text search; a blank query lists everything. */
-  fun search(input: String, packageName: String? = null): Flow<List<EntryEntity>> =
-    FtsQuery.build(input)?.let { entries.search(it, packageName) } ?: entries.observeEntries(packageName)
+  fun search(
+    input: String,
+    packageName: String? = null,
+    swipedOnly: Boolean = false,
+    limit: Int = PAGE_SIZE,
+  ): Flow<List<EntryEntity>> =
+    FtsQuery.build(input)?.let { entries.search(it, packageName, swipedOnly, limit) }
+      ?: entries.observeEntries(packageName, swipedOnly, limit)
+
+  fun observeEntry(id: Long): Flow<EntryEntity?> = entries.observeEntry(id)
+
+  /** Source apps with stored Entries, newest first. */
+  fun observeAppSummaries(): Flow<List<AppSummary>> = entries.observeAppSummaries()
+
+  /** Ignored apps with the number of Entries still stored for them; label is null when none remain. */
+  fun observeIgnoredAppInfos(): Flow<List<IgnoredAppInfo>> =
+    combine(ignoredApps.observeAll(), entries.observeAppSummaries()) { ignored, summaries ->
+      val byPackage = summaries.associateBy { it.packageName }
+      ignored.map { IgnoredAppInfo(it.packageName, byPackage[it.packageName]?.appLabel, byPackage[it.packageName]?.count ?: 0) }
+    }
+
+  /** Entries with id above [afterId], oldest first, with their Messages and Attachments (export paging). */
+  suspend fun entriesForExport(packageName: String?, afterId: Long, limit: Int): List<EntryWithDetails> {
+    val page = entries.entriesAfter(packageName, afterId, limit)
+    if (page.isEmpty()) return emptyList()
+    val ids = page.map { it.id }
+    val messages = entries.messagesOfEntries(ids).groupBy { it.entryId }
+    val attachments = entries.attachmentsOfEntries(ids).groupBy { it.entryId }
+    return page.map { EntryWithDetails(it, messages[it.id].orEmpty(), attachments[it.id].orEmpty()) }
+  }
 
   fun observeMessages(entryId: Long) = entries.observeMessages(entryId)
 
@@ -62,6 +107,8 @@ class NotificationRepository @Inject constructor(
   }
 
   suspend fun deleteEntry(id: Long): List<String> = entries.delete(id)
+
+  suspend fun deleteApp(packageName: String): List<String> = entries.deleteApp(packageName)
 
   suspend fun deleteAll(): List<String> = entries.deleteAll()
 
@@ -80,6 +127,10 @@ class NotificationRepository @Inject constructor(
   /** Files on disk that no Attachment references (ADR 0004 startup check). */
   suspend fun orphanFiles(filesOnDisk: Collection<String>): List<String> =
     filesOnDisk - entries.allAttachmentFiles().toSet()
+
+  companion object {
+    const val PAGE_SIZE = 50
+  }
 
   private fun sameMessages(stored: List<MessageEntity>, new: List<MessageEntity>) =
     stored.size == new.size && stored.zip(new).all { (a, b) -> a.sameContentAs(b) }

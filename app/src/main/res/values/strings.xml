@@ -5,4 +5,93 @@
     <string name="onboarding_continue">Continue to Settings</string>
     <string name="recording_stopped">Recording is stopped. New notifications are not being saved.</string>
     <string name="recording_turn_on">Turn on</string>
+
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="more_options">More options</string>
+    <string name="settings">Settings</string>
+    <string name="by_app">By app</string>
+    <string name="search">Search notifications</string>
+    <string name="clear_search">Clear search</string>
+    <string name="filter_swiped">Swiped by me</string>
+    <string name="filter_app">App</string>
+    <string name="filter_all_apps">All apps</string>
+    <string name="timeline_empty">No notifications saved yet.</string>
+    <string name="search_empty">No notification matches.</string>
+    <plurals name="entry_count">
+        <item quantity="one">%d notification</item>
+        <item quantity="other">%d notifications</item>
+    </plurals>
+
+    <string name="export_app">Export this app</string>
+    <string name="ignore_app">Ignore this app</string>
+    <string name="delete_app_history">Delete this app\'s history</string>
+    <string name="delete_app_title">Delete all from %1$s?</string>
+    <string name="delete_app_text">Every saved notification of this app is deleted from this device. This cannot be undone.</string>
+    <string name="delete_app_cd">Delete all notifications of %1$s</string>
+    <string name="ignore_title">Ignore %1$s?</string>
+    <string name="ignore_text">New notifications of this app will no longer be saved. Existing ones stay unless you also delete them.</string>
+    <string name="ignore_confirm">Ignore</string>
+    <string name="ignore_delete_history">Also delete its history</string>
+    <string name="app_ignored">App ignored</string>
+
+    <string name="delete_entry_title">Delete notification</string>
+    <string name="delete_entry_text">This notification and its images are deleted from this device. This cannot be undone.</string>
+    <string name="detail_posted">Posted %1$s</string>
+    <string name="detail_messages">Messages</string>
+    <string name="detail_unknown_sender">Unknown sender</string>
+    <string name="detail_actions">Buttons</string>
+    <string name="detail_attachments">Images</string>
+    <string name="detail_not_removed">Not removed when it was saved</string>
+    <string name="detail_removed">Removed %1$s: %2$s</string>
+    <string name="reason_swiped">swiped by you</string>
+    <string name="reason_cancelled">cancelled by the app</string>
+    <string name="reason_cleared">cleared with clear all</string>
+    <string name="reason_unknown">unknown reason</string>
+    <string name="attachment_description">Image %1$d of this notification</string>
+    <string name="attachment_unavailable">Image not available</string>
+    <string name="open_app">Open %1$s</string>
+
+    <string name="ignored_apps">Ignored apps</string>
+    <string name="ignored_empty">No ignored apps.</string>
+    <string name="unignore">Stop ignoring</string>
+
+    <string name="settings_retention">Keep history for</string>
+    <string name="retention_7">7 days</string>
+    <string name="retention_30">30 days</string>
+    <string name="retention_90">90 days</string>
+    <string name="retention_never">Never delete</string>
+    <string name="settings_capture">Capture</string>
+    <string name="settings_capture_ongoing">Also save ongoing notifications</string>
+    <string name="settings_attachments">Save images of notifications</string>
+    <string name="settings_cap_mb">Up to %1$d MB of images</string>
+    <string name="settings_attachments_excluded">Do not save images from</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_used">Used on this device: %1$s</string>
+    <string name="settings_lock">Lock</string>
+    <string name="settings_lock_enable">Lock the app when it goes to the background</string>
+    <string name="settings_grace_immediately">Immediately</string>
+    <string name="settings_grace_minutes">After %1$d min</string>
+    <string name="settings_danger">Danger zone</string>
+    <string name="delete_all">Delete all data</string>
+    <string name="delete_all_title">Delete everything?</string>
+    <string name="delete_all_text">All saved notifications and images are deleted from this device. This cannot be undone.</string>
+    <string name="data_deleted">All data deleted</string>
+
+    <string name="export_title">Export</string>
+    <string name="export_all">Export all notifications</string>
+    <string name="export_warning">The exported file is NOT encrypted. Any app that can open it can read your notifications. Images are not included.</string>
+    <string name="export_json">JSON</string>
+    <string name="export_csv">CSV</string>
+    <string name="export_failed">Export failed</string>
+    <plurals name="export_done">
+        <item quantity="one">Exported %d notification</item>
+        <item quantity="other">Exported %d notifications</item>
+    </plurals>
+
+    <string name="lock_prompt_title">Unlock Unswipe</string>
+    <string name="lock_locked">Unswipe is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_needs_screen_lock">Set a screen lock or fingerprint in the system settings first, then turn the Lock on.</string>
 </resources>

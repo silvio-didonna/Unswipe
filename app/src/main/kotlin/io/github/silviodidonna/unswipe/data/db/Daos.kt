@@ -7,6 +7,14 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+/** Entries of one Source app, for the grouped view and filters. */
+data class AppSummary(
+  val packageName: String,
+  val appLabel: String,
+  val count: Int,
+  val latestPostTime: Long,
+)
+
 @Dao
 abstract class EntryDao {
   @Insert protected abstract suspend fun insertEntry(entry: EntryEntity): Long
@@ -31,21 +39,53 @@ abstract class EntryDao {
   @Query("SELECT * FROM message WHERE entryId = :entryId ORDER BY id")
   abstract fun observeMessages(entryId: Long): Flow<List<MessageEntity>>
 
-  @Query("SELECT * FROM entry WHERE (:packageName IS NULL OR packageName = :packageName) ORDER BY postTime DESC")
-  abstract fun observeEntries(packageName: String?): Flow<List<EntryEntity>>
+  @Query(
+    """
+    SELECT * FROM entry
+    WHERE (:packageName IS NULL OR packageName = :packageName)
+      AND (:swipedOnly = 0 OR removalReason = 'Swiped')
+    ORDER BY postTime DESC, id DESC LIMIT :limit
+    """,
+  )
+  abstract fun observeEntries(packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
+
+  @Query("SELECT * FROM entry WHERE id = :id")
+  abstract fun observeEntry(id: Long): Flow<EntryEntity?>
+
+  /** One row per Source app, newest first. appLabel comes from the app's newest Entry (SQLite bare column with MAX). */
+  @Query(
+    """
+    SELECT packageName, appLabel, COUNT(*) AS count, MAX(postTime) AS latestPostTime
+    FROM entry GROUP BY packageName ORDER BY latestPostTime DESC
+    """,
+  )
+  abstract fun observeAppSummaries(): Flow<List<AppSummary>>
+
+  /** Keyset page for export: Entries with id above [afterId], oldest first. */
+  @Query(
+    "SELECT * FROM entry WHERE (:packageName IS NULL OR packageName = :packageName) AND id > :afterId ORDER BY id LIMIT :limit",
+  )
+  abstract suspend fun entriesAfter(packageName: String?, afterId: Long, limit: Int): List<EntryEntity>
+
+  @Query("SELECT * FROM message WHERE entryId IN (:entryIds) ORDER BY id")
+  abstract suspend fun messagesOfEntries(entryIds: List<Long>): List<MessageEntity>
+
+  @Query("SELECT * FROM attachment WHERE entryId IN (:entryIds) ORDER BY id")
+  abstract suspend fun attachmentsOfEntries(entryIds: List<Long>): List<AttachmentEntity>
 
   /** [ftsQuery] must come from [FtsQuery.build]; matches Entry title/text and Message text. */
   @Query(
     """
     SELECT * FROM entry
     WHERE (:packageName IS NULL OR packageName = :packageName)
+      AND (:swipedOnly = 0 OR removalReason = 'Swiped')
       AND (id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH :ftsQuery)
         OR id IN (SELECT entryId FROM message
                   WHERE id IN (SELECT rowid FROM message_fts WHERE message_fts MATCH :ftsQuery)))
-    ORDER BY postTime DESC
+    ORDER BY postTime DESC, id DESC LIMIT :limit
     """,
   )
-  abstract fun search(ftsQuery: String, packageName: String?): Flow<List<EntryEntity>>
+  abstract fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
 
   @Query("SELECT * FROM attachment WHERE entryId = :entryId ORDER BY id")
   abstract fun observeAttachments(entryId: Long): Flow<List<AttachmentEntity>>
