@@ -1,0 +1,38 @@
+name: Release check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6  # v6.0.3+ supports SHA-256 repositories
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # No keystore on CI: the release APK is built unsigned, like F-Droid builds it.
+      - name: Assemble unsigned release (R8 on) and lint
+        run: ./gradlew assembleRelease lint
+
+      - name: Check merged release manifest permissions
+        run: scripts/check-release-manifest.sh
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-reports
+          path: |
+            **/build/reports/
+            app/build/outputs/mapping/release/
