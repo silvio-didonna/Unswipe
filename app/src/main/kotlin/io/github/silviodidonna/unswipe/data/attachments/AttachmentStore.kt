@@ -16,12 +16,15 @@ class AttachmentStore(private val dir: File, private val wrapper: KeyWrapper) {
     return name
   }
 
-  fun read(fileName: String): ByteArray = wrapper.unwrap(File(dir, fileName).readBytes())
+  // Names come from the database, but only the last path segment is ever used.
+  private fun file(name: String) = File(dir, File(name).name)
 
-  fun delete(fileNames: Collection<String>) = fileNames.forEach { File(dir, File(it).name).delete() }
+  fun read(fileName: String): ByteArray = wrapper.unwrap(file(fileName).readBytes())
+
+  fun delete(fileNames: Collection<String>) = fileNames.forEach { file(it).delete() }
 
   /** Size on disk; 0 for a missing file. */
-  fun sizeOf(fileName: String): Long = File(dir, fileName).length()
+  fun sizeOf(fileName: String): Long = file(fileName).length()
 
   /** Every file in the directory last written before [modifiedBefore] (leftover .tmp files included). */
   fun listFiles(modifiedBefore: Long = Long.MAX_VALUE): List<String> =

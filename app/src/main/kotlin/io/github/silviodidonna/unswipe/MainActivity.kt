@@ -15,10 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       UnswipeTheme {
-        val state by recording.state.collectAsState()
+        val state by recording.state.collectAsStateWithLifecycle()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
           Column(modifier = Modifier.safeDrawingPadding()) {
             if (state == RecordingState.Onboarding) {

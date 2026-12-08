@@ -23,9 +23,8 @@ class CaptureRecorder @Inject constructor(
     val entryId = repository.insert(mapped.entry, mapped.messages) ?: return
     if (!settings.attachmentsEnabled || raw.packageName in settings.attachmentExcludedApps) return
     // Only the newest Message photo: older ones were saved with earlier Entries.
-    val sources = listOfNotNull(raw.bigPicture, raw.messages.lastOrNull()?.image)
-    var saved = false
-    for (source in sources) saved = saveAttachment(entryId, source) || saved
+    val sources = listOfNotNull(raw.bigPicture, raw.messages.lastOrNull { it.image != null }?.image)
+    val saved = sources.map { saveAttachment(entryId, it) }.any { it }
     if (saved) store.delete(repository.trimAttachments(settings.attachmentCapBytes, store::sizeOf))
   }
 

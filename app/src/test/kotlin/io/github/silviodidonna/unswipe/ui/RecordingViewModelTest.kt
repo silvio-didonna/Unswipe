@@ -11,7 +11,7 @@ import io.github.silviodidonna.unswipe.data.attachments.AttachmentStore
 import io.github.silviodidonna.unswipe.data.capture.Housekeeping
 import io.github.silviodidonna.unswipe.data.retention.RetentionCleaner
 import io.github.silviodidonna.unswipe.service.ListenerStatus
-import io.github.silviodidonna.unswipe.ui.recording.RecordingEnvironment
+import io.github.silviodidonna.unswipe.service.RecordingEnvironment
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingViewModel
 import io.github.silviodidonna.unswipe.ui.recording.recordingState
@@ -22,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -83,10 +84,22 @@ class RecordingViewModelTest {
     val vm = viewModel()
     vm.state.launchIn(backgroundScope)
     runCurrent()
-    assertEquals(RecordingState.Disconnected, vm.state.value)
+    assertEquals(RecordingState.Active, vm.state.value) // grace: no banner flash at cold start
     assertEquals(1, env.rebinds)
+    advanceTimeBy(RecordingViewModel.CONNECT_GRACE_MILLIS + 1)
+    assertEquals(RecordingState.Disconnected, vm.state.value)
     status.setConnected(true)
     runCurrent()
+    assertEquals(RecordingState.Active, vm.state.value)
+  }
+
+  @Test fun connectingDuringGraceNeverShowsDisconnected() = runTest {
+    env.granted = true
+    val vm = viewModel()
+    vm.state.launchIn(backgroundScope)
+    runCurrent()
+    status.setConnected(true)
+    advanceTimeBy(RecordingViewModel.CONNECT_GRACE_MILLIS + 1)
     assertEquals(RecordingState.Active, vm.state.value)
   }
 

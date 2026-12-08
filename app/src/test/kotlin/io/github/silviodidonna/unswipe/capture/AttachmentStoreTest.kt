@@ -35,6 +35,14 @@ class AttachmentStoreTest {
     assertEquals(0L, store.sizeOf(name))
   }
 
+  @Test fun readAndSizeOfIgnorePathSegments() {
+    val name = store.save(data)
+    File(root, "secret.bin").writeBytes(ByteArray(7))
+    assertArrayEquals(data, store.read("../$name"))
+    assertEquals(0L, store.sizeOf("../secret.bin"))
+    assertTrue(runCatching { store.read("../secret.bin") }.isFailure)
+  }
+
   @Test fun listFilesFiltersByModifiedTime() {
     val name = store.save(data)
     File(dir, name).setLastModified(1_000)

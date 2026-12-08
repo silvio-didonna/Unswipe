@@ -83,6 +83,26 @@ class CaptureRecorderTest {
     assertEquals(listOf<ImageSource>(ImageSource.Uri("content://new")), loader.loaded)
   }
 
+  @Test fun savesPhotoOfNewestMessageThatHasOne() = runTest {
+    settings.attachmentsEnabled = true
+    val photo = RawMessage("Ann", 1, "a", ImageSource.Uri("content://photo"))
+    val textOnly = RawMessage("Ann", 2, "b")
+    recorder.onPosted(raw().copy(messages = listOf(photo, textOnly)))
+    assertEquals(listOf<ImageSource>(ImageSource.Uri("content://photo")), loader.loaded)
+  }
+
+  @Test fun retentionRunsFromThePostPathWithoutOrphanSweep() = runTest {
+    val clock = MutableClock(100L * 24 * 60 * 60 * 1000)
+    val orphan = store.save(ByteArray(3))
+    File(root, "a/$orphan").setLastModified(1)
+    val hk = Housekeeping(RetentionCleaner(repo, FakeRetentionStore(), clock), repo, store, settings, clock)
+    val id = repo.insert(io.github.silviodidonna.unswipe.data.entry(time = 1))!!
+    repo.addAttachment(id, store.save(ByteArray(3)))
+    hk.runRetentionIfDue()
+    assertTrue(dao.entries.value.isEmpty())
+    assertEquals(listOf(orphan), store.listFiles())
+  }
+
   @Test fun duplicateUpdateDoesNotSaveASecondAttachment() = runTest {
     settings.attachmentsEnabled = true
     recorder.onPosted(raw(bigPicture = picture))

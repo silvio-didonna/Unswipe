@@ -14,8 +14,6 @@ import io.github.silviodidonna.unswipe.data.db.UnswipeDatabase
 import io.github.silviodidonna.unswipe.data.retention.PrefsRetentionStore
 import io.github.silviodidonna.unswipe.data.retention.RetentionStore
 import io.github.silviodidonna.unswipe.data.security.DatabasePassphrase
-import io.github.silviodidonna.unswipe.ui.recording.AndroidRecordingEnvironment
-import io.github.silviodidonna.unswipe.ui.recording.RecordingEnvironment
 import io.github.silviodidonna.unswipe.data.security.KeystoreKeyWrapper
 import dagger.Module
 import dagger.Provides
@@ -65,6 +63,4 @@ object DataModule {
 
   @Provides
   fun imageLoader(@ApplicationContext context: Context): ImageLoader = AndroidImageLoader(context)
-
-  @Provides fun recordingEnvironment(env: AndroidRecordingEnvironment): RecordingEnvironment = env
 }

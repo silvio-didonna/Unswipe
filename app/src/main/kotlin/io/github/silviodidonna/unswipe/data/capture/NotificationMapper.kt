@@ -29,8 +29,11 @@ fun removalReasonOf(reason: Int) = when (reason) {
   else -> RemovalReason.Cancelled
 }
 
+/** Longest side, in px, of a stored image. */
+const val MAX_IMAGE_SIDE = 1080
+
 /** Fits (width, height) inside [max] on the longest side, keeping the aspect ratio; never upscales. */
-fun scaledSize(width: Int, height: Int, max: Int = 1080): Pair<Int, Int> {
+fun scaledSize(width: Int, height: Int, max: Int = MAX_IMAGE_SIDE): Pair<Int, Int> {
   val longest = maxOf(width, height)
   if (longest <= max) return width to height
   val factor = max.toDouble() / longest

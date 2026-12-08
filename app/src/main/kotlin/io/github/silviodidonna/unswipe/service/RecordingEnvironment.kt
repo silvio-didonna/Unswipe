@@ -1,12 +1,15 @@
-package io.github.silviodidonna.unswipe.ui.recording
+package io.github.silviodidonna.unswipe.service
 
 import android.content.ComponentName
 import android.content.Context
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.silviodidonna.unswipe.service.UnswipeListenerService
+import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 
 /** What the recording UI needs from Android; a seam so the ViewModel is testable on the JVM. */
@@ -31,4 +34,10 @@ class AndroidRecordingEnvironment @Inject constructor(
   override var onboardingDone: Boolean
     get() = prefs.getBoolean("onboarding_done", false)
     set(value) = prefs.edit { putBoolean("onboarding_done", value) }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RecordingEnvironmentModule {
+  @Binds abstract fun recordingEnvironment(impl: AndroidRecordingEnvironment): RecordingEnvironment
 }

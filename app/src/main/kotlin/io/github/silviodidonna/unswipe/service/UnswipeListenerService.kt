@@ -49,7 +49,12 @@ class UnswipeListenerService : NotificationListenerService() {
       for (event in events) {
         try {
           when (event) {
-            is Event.Posted -> recorder.onPosted(event.raw)
+            is Event.Posted -> {
+              // The label lookup is a binder call, so it happens here and not in the callback.
+              recorder.onPosted(event.raw.copy(appLabel = appLabel(event.raw.packageName)))
+              // Keeps the daily cleanup running when the listener stays bound for days.
+              housekeeping.runRetentionIfDue()
+            }
             is Event.Removed -> recorder.onRemoved(event.key, event.time, removalReasonOf(event.reason))
           }
         } catch (e: CancellationException) {
@@ -63,7 +68,15 @@ class UnswipeListenerService : NotificationListenerService() {
 
   override fun onListenerConnected() {
     status.setConnected(true)
-    scope.launch { runCatching { housekeeping.run() } }
+    scope.launch {
+      try {
+        housekeeping.run()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        // Cleanup is retried on the next start.
+      }
+    }
   }
 
   override fun onListenerDisconnected() {
@@ -97,7 +110,7 @@ class UnswipeListenerService : NotificationListenerService() {
     return RawNotification(
       key = sbn.key,
       packageName = sbn.packageName,
-      appLabel = appLabel(sbn.packageName),
+      appLabel = sbn.packageName, // placeholder, resolved by the consumer
       postTime = sbn.postTime,
       channelId = n.channelId,
       category = n.category,
