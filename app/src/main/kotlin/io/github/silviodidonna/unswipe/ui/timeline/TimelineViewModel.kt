@@ -11,6 +11,7 @@ import io.github.silviodidonna.unswipe.data.attachments.DataEraser
 import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.data.export.EntryExporter
 import io.github.silviodidonna.unswipe.data.export.ExportFormat
+import io.github.silviodidonna.unswipe.ui.StartupGate
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.common.UiMessage
 import io.github.silviodidonna.unswipe.ui.common.exportTo
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -45,6 +47,8 @@ data class TimelineUiState(
   val items: List<TimelineItem> = emptyList(),
   val hasMore: Boolean = false,
   val message: UiMessage? = null,
+  /** False until the first page has arrived: the screen shows nothing instead of the empty state. */
+  val loaded: Boolean = false,
 ) {
   val appLabel: String? get() = packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.appLabel ?: pkg }
 }
@@ -56,6 +60,7 @@ class TimelineViewModel @AssistedInject constructor(
   private val repository: NotificationRepository,
   private val eraser: DataEraser,
   private val exporter: EntryExporter,
+  private val startupGate: StartupGate,
 ) : ViewModel() {
   @AssistedFactory
   interface Factory {
@@ -92,8 +97,9 @@ class TimelineViewModel @AssistedInject constructor(
     repository.observeAppSummaries(),
     combine(limit, message) { l, m -> l to m },
   ) { (q, swiped, pkg), list, apps, (max, msg) ->
-    TimelineUiState(q, swiped, pkg, apps, emptyList(), list.size >= max, msg) to list
+    TimelineUiState(q, swiped, pkg, apps, emptyList(), list.size >= max, msg, loaded = true) to list
   }.map { (s, list) -> s.copy(items = withContext(groupingDispatcher) { groupByDay(list, ZoneId.systemDefault()) }) }
+    .onEach { if (!scoped) startupGate.markReady() }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packageName = route.packageName))
 
   fun onQueryChange(value: String) {

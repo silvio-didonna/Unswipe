@@ -62,6 +62,7 @@ class ScreenshotTest {
   private val chat = entry(key = "a", title = "Lunch?", text = "Noon at the usual place", time = 1_700_000_000_000).copy(id = 1)
   private val mail = entry(key = "b", title = "Invoice", text = "Your invoice is ready", pkg = "com.example.mail", label = "Mail", time = 1_699_990_000_000).copy(id = 2)
   private val timeline = TimelineUiState(
+    loaded = true,
     apps = apps,
     items = listOf(TimelineItem.Header(LocalDate.of(2023, 11, 14), chat.postTime), TimelineItem.Row(chat), TimelineItem.Row(mail)),
   )
@@ -81,7 +82,7 @@ class ScreenshotTest {
   @Test fun timelineDark() = timeline(true)
 
   @Test fun timelineEmpty() = shot("timeline_empty") {
-    TimelineContent(TimelineUiState(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(TimelineUiState(loaded = true), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
   }
 
   @Test fun apps() = shot("apps") { AppsContent(apps, SnackbarHostState(), {}, {}, {}) }

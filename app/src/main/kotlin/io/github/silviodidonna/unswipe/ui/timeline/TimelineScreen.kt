@@ -335,7 +335,7 @@ private fun EntryList(
       if (hint != KeepAliveHint.None) {
         item(key = "keepalive", contentType = "keepalive") { KeepAliveCard(hint, onOpenHint, onDismissHint) }
       }
-      if (state.items.isEmpty()) {
+      if (state.loaded && state.items.isEmpty()) {
         item(key = "empty", contentType = "empty") {
           val searching = state.query.isNotBlank()
           EmptyState(

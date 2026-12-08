@@ -4,6 +4,7 @@ import io.github.silviodidonna.unswipe.data.NotificationRepository
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
 import io.github.silviodidonna.unswipe.data.entry
 import io.github.silviodidonna.unswipe.data.export.ExportFormat
+import io.github.silviodidonna.unswipe.ui.StartupGate
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.common.UiMessage
 import io.github.silviodidonna.unswipe.ui.nav.TimelineRoute
@@ -30,6 +31,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimelineViewModelTest {
   private val fx = UiFixture()
+  private val gate = StartupGate()
 
   @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -38,7 +40,7 @@ class TimelineViewModelTest {
     fx.close()
   }
 
-  private fun vm(pkg: String? = null) = TimelineViewModel(TimelineRoute(pkg), fx.repository, fx.eraser, fx.exporter).also { it.groupingDispatcher = UnconfinedTestDispatcher() }
+  private fun vm(pkg: String? = null) = TimelineViewModel(TimelineRoute(pkg), fx.repository, fx.eraser, fx.exporter, gate).also { it.groupingDispatcher = UnconfinedTestDispatcher() }
 
   private fun TimelineViewModel.rows() = state.value.items.filterIsInstance<TimelineItem.Row>().map { it.entry.notificationKey }
 
@@ -50,6 +52,24 @@ class TimelineViewModelTest {
     runCurrent()
     assertEquals(listOf("new", "old"), vm.rows())
     assertEquals(setOf("Chat", "Mail"), vm.state.value.apps.map { it.appLabel }.toSet())
+  }
+
+  @Test fun notLoadedUntilFirstEmissionThenLoadedEvenWhenEmpty() = runTest {
+    val vm = vm()
+    assertFalse(vm.state.value.loaded)
+    vm.state.launchIn(backgroundScope)
+    runCurrent()
+    assertTrue(vm.state.value.loaded)
+    assertTrue(vm.state.value.items.isEmpty())
+  }
+
+  @Test fun onlyTheUnscopedTimelineOpensTheStartupGate() = runTest {
+    started(vm("com.example.chat"))
+    runCurrent()
+    assertTrue(gate.keepSplash(0))
+    started(vm())
+    runCurrent()
+    assertFalse(gate.keepSplash(0))
   }
 
   @Test fun routeAppFiltersAndKeepsItsLabel() = runTest {

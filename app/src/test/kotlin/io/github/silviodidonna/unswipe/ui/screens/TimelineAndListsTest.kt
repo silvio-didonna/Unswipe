@@ -55,13 +55,19 @@ class TimelineAndListsTest {
   }
 
   @Test fun emptyTimelineShowsHint() {
-    timeline(TimelineUiState())
+    timeline(TimelineUiState(loaded = true))
     rule.onNodeWithText(str(R.string.timeline_empty)).assertExists()
     rule.onNodeWithText(str(R.string.search_empty)).assertDoesNotExist()
   }
 
+  @Test fun loadingTimelineHidesEmptyState() {
+    timeline(TimelineUiState(loaded = false))
+    rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
+    rule.onNodeWithText(str(R.string.search_empty)).assertDoesNotExist()
+  }
+
   @Test fun emptySearchResultSaysNothingMatches() {
-    timeline(TimelineUiState(query = "zzz"))
+    timeline(TimelineUiState(query = "zzz", loaded = true))
     rule.onNodeWithText(str(R.string.search_empty)).assertExists()
     rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
   }
