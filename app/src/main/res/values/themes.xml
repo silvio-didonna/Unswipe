@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- Same colour as ic_launcher_background. -->
+    <color name="splash_background">#2B2D6E</color>
+
     <!-- Only the window background before Compose draws. -->
-    <style name="Theme.Unswipe" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Unswipe.Main" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Launch theme: system splash with the launcher icon, then Theme.Unswipe.Main. -->
+    <style name="Theme.Unswipe" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Unswipe.Main</item>
+    </style>
 </resources>

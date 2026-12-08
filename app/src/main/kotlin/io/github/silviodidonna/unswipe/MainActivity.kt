@@ -2,6 +2,7 @@ package io.github.silviodidonna.unswipe
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -22,12 +23,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.silviodidonna.unswipe.ui.StartupGate
 import io.github.silviodidonna.unswipe.ui.lock.DeviceAuth
 import io.github.silviodidonna.unswipe.ui.lock.LocalDeviceAuth
 import io.github.silviodidonna.unswipe.ui.lock.LockGate
@@ -40,6 +43,7 @@ import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
 import io.github.silviodidonna.unswipe.ui.recording.RecordingViewModel
 import io.github.silviodidonna.unswipe.ui.recording.showBanner
 import io.github.silviodidonna.unswipe.ui.theme.UnswipeTheme
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -49,7 +53,12 @@ class MainActivity : FragmentActivity() {
   private val lock: LockViewModel by viewModels()
   private lateinit var auth: DeviceAuth
 
+  @Inject lateinit var startupGate: StartupGate
+
   override fun onCreate(savedInstanceState: Bundle?) {
+    val start = SystemClock.uptimeMillis()
+    // Before super.onCreate. Holds the splash until the timeline has data; the gate caps the wait.
+    installSplashScreen().setKeepOnScreenCondition { startupGate.keepSplash(SystemClock.uptimeMillis() - start) }
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     auth = DeviceAuth(this, lock)

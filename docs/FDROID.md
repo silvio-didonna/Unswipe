@@ -17,7 +17,7 @@ the owner after the first release tag exists. Signing and release steps are in
   source headers say so.
 - No network: the manifest requests only `USE_BIOMETRIC`; no `INTERNET`.
   So the network-related anti-features (`Tracking`, `NonFreeNet`, `Ads`) do not apply.
-- Dependencies (`gradle/libs.versions.toml`): AndroidX, Compose, Room, Hilt,
+- Dependencies (`gradle/libs.versions.toml`): AndroidX (incl. core-splashscreen), Compose, Room, Hilt,
   kotlinx.serialization, coroutines, `net.zetetic:sqlcipher-android`. No
   Firebase, Play Services or other closed SDK, so `NonFreeDep` is not expected.
 - Not verified here: whether the F-Droid scanner accepts the prebuilt native
