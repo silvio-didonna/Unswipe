@@ -28,11 +28,10 @@ internal fun authenticators(sdk: Int): Int =
 /**
  * Biometric or device credential prompt. Needs a [FragmentActivity] (BiometricPrompt requirement) and must be
  * created in `onCreate`: BiometricPrompt then re-attaches its callback to a prompt that survived a rotation.
- * That new instance has lost the lambda given to [authenticate], so a success without one runs [onUnlocked].
+ * The outcome goes to [lock], which outlives the rotation; a lambda would be lost with the old instance.
  */
-class DeviceAuth(private val activity: FragmentActivity, private val onUnlocked: () -> Unit) {
+class DeviceAuth(private val activity: FragmentActivity, private val lock: LockViewModel) {
   private var prompting = false
-  private var pending: (() -> Unit)? = null
 
   private val prompt = BiometricPrompt(
     activity,
@@ -40,14 +39,12 @@ class DeviceAuth(private val activity: FragmentActivity, private val onUnlocked:
     object : BiometricPrompt.AuthenticationCallback() {
       override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
         prompting = false
-        val action = pending ?: onUnlocked
-        pending = null
-        action()
+        lock.onAuthenticated()
       }
 
       override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
         prompting = false
-        pending = null
+        lock.onAuthFailed()
       }
     },
   )
@@ -55,11 +52,16 @@ class DeviceAuth(private val activity: FragmentActivity, private val onUnlocked:
   fun canEnforce(): Boolean =
     canEnforceLock(BiometricManager.from(activity).canAuthenticate(authenticators(Build.VERSION.SDK_INT)))
 
-  /** Shows the system prompt; [onSuccess] (default: unlock) runs only after a successful authentication. Ignored while one is open. */
-  fun authenticate(onSuccess: (() -> Unit)? = null) {
+  /** Authenticates to turn the Lock on: nobody can enable a Lock they cannot pass. */
+  fun authenticateToEnableLock() {
+    lock.requestEnable()
+    authenticate()
+  }
+
+  /** Shows the system prompt; a success unlocks the app. Ignored while one is open. */
+  fun authenticate() {
     if (prompting) return
     prompting = true
-    pending = onSuccess
     val info = BiometricPrompt.PromptInfo.Builder()
       .setTitle(activity.getString(R.string.lock_prompt_title))
       .setAllowedAuthenticators(authenticators(Build.VERSION.SDK_INT))

@@ -7,7 +7,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -49,7 +54,7 @@ class MainActivity : FragmentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    auth = DeviceAuth(this, lock::unlock)
+    auth = DeviceAuth(this, lock)
     // Secure whenever the Lock is on: recents takes its thumbnail before the app locks.
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -63,29 +68,35 @@ class MainActivity : FragmentActivity() {
         val state by recording.state.collectAsStateWithLifecycle()
         val locked by lock.locked.collectAsStateWithLifecycle()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-          if (locked) {
-            // Nothing else is composed while locked; the listener service keeps recording regardless.
-            LockScreen(onUnlock = ::unlock)
-          } else if (state == RecordingState.Onboarding) {
-            OnboardingScreen(
-              modifier = Modifier.safeDrawingPadding(),
-              onContinue = {
-                recording.onboardingContinued()
-                openAccessSettings()
-              },
-            )
-          } else {
-            Column {
-              if (state.showBanner) {
-                RecordingStoppedBanner(
-                  onTurnOn = ::openAccessSettings,
-                  modifier = Modifier.background(MaterialTheme.colorScheme.errorContainer).statusBarsPadding(),
+          // The app stays composed under the Lock screen: tearing it down would reset navigation and drop the
+          // result of the export file picker. It is hidden, unreachable by touch, focus and accessibility.
+          BackHandler(enabled = locked, onBack = ::finish)
+          Box {
+            val hidden = if (locked) Modifier.alpha(0f).clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier
+            Box(modifier = Modifier.fillMaxSize().then(hidden)) {
+              if (state == RecordingState.Onboarding) {
+                OnboardingScreen(
+                  modifier = Modifier.safeDrawingPadding(),
+                  onContinue = {
+                    recording.onboardingContinued()
+                    openAccessSettings()
+                  },
                 )
+              } else {
+                Column {
+                  if (state.showBanner) {
+                    RecordingStoppedBanner(
+                      onTurnOn = ::openAccessSettings,
+                      modifier = Modifier.background(MaterialTheme.colorScheme.errorContainer).statusBarsPadding(),
+                    )
+                  }
+                  // The screens' Scaffolds handle the insets; the banner already took the status bar.
+                  val content = if (state.showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
+                  CompositionLocalProvider(LocalDeviceAuth provides auth) { AppNavigation(modifier = content.weight(1f)) }
+                }
               }
-              // The screens' Scaffolds handle the insets; the banner already took the status bar.
-              val content = if (state.showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
-              CompositionLocalProvider(LocalDeviceAuth provides auth) { AppNavigation(modifier = content.weight(1f)) }
             }
+            if (locked) LockScreen(onUnlock = ::unlock)
           }
         }
       }

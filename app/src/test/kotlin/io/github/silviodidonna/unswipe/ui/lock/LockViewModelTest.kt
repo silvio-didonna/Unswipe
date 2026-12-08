@@ -55,6 +55,27 @@ class LockViewModelTest {
     assertTrue(vm.secure.value)
   }
 
+  @Test fun authenticationRequestedToEnableTheLockEnablesItEvenIfTheActivityWasRecreated() {
+    val settings = FakeSettingsRepository()
+    val vm = LockViewModel(settings, { 0 })
+    vm.requestEnable()
+    // A rotation here recreates DeviceAuth; the purpose lives in the ViewModel, so the success still enables.
+    vm.onAuthenticated()
+    assertTrue(settings.lockEnabled.value)
+    assertFalse(vm.locked.value)
+    vm.onAuthenticated() // a later plain success only unlocks
+    assertTrue(settings.lockEnabled.value)
+  }
+
+  @Test fun failedAuthenticationForgetsTheEnableRequest() {
+    val settings = FakeSettingsRepository()
+    val vm = LockViewModel(settings, { 0 })
+    vm.requestEnable()
+    vm.onAuthFailed()
+    vm.onAuthenticated()
+    assertFalse(settings.lockEnabled.value)
+  }
+
   @Test fun lockCannotBeEnforcedWithoutAScreenLock() {
     assertFalse(canEnforceLock(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED))
     assertFalse(canEnforceLock(BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE))

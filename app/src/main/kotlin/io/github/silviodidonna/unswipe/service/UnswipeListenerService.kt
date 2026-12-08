@@ -4,6 +4,8 @@ import android.app.Notification
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.drawable.Icon
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.NotificationListenerService.RankingMap
 import android.service.notification.StatusBarNotification
@@ -106,7 +108,13 @@ class UnswipeListenerService : NotificationListenerService() {
       val image = it.dataUri?.takeIf { _ -> it.dataMimeType?.startsWith("image/") == true }
       RawMessage(it.person?.name?.toString(), it.timestamp, text, image?.let { uri -> ImageSource.Uri(uri.toString()) })
     }
-    val picture = BundleCompat.getParcelable(extras, Notification.EXTRA_PICTURE, Bitmap::class.java)
+    // Since API 31 a big picture given as an Icon is stored under EXTRA_PICTURE_ICON, not EXTRA_PICTURE.
+    val picture = BundleCompat.getParcelable(extras, Notification.EXTRA_PICTURE, Bitmap::class.java)?.let { ImageSource.Bitmap(it) }
+      ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        BundleCompat.getParcelable(extras, Notification.EXTRA_PICTURE_ICON, Icon::class.java)?.let { ImageSource.Icon(it) }
+      } else {
+        null
+      }
     return RawNotification(
       key = sbn.key,
       packageName = sbn.packageName,
@@ -124,7 +132,7 @@ class UnswipeListenerService : NotificationListenerService() {
       bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString(),
       actionLabels = (n.actions ?: emptyArray()).mapNotNull { it.title?.toString() },
       messages = messages,
-      bigPicture = picture?.let { ImageSource.Bitmap(it) },
+      bigPicture = picture,
     )
   }
 
