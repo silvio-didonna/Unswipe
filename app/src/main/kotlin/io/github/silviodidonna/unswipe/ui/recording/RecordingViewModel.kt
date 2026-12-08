@@ -8,6 +8,7 @@ import io.github.silviodidonna.unswipe.data.capture.Housekeeping
 import io.github.silviodidonna.unswipe.data.settings.SettingsRepository
 import io.github.silviodidonna.unswipe.service.ListenerStatus
 import io.github.silviodidonna.unswipe.service.RecordingEnvironment
+import io.github.silviodidonna.unswipe.ui.StartupGate
 import java.time.Clock
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -29,6 +30,7 @@ class RecordingViewModel @Inject constructor(
   repository: NotificationRepository,
   private val settings: SettingsRepository,
   private val clock: Clock,
+  startupGate: StartupGate,
 ) : ViewModel() {
   private val granted = MutableStateFlow(env.accessGranted())
   private val onboardingDone = MutableStateFlow(env.onboardingDone)
@@ -57,6 +59,8 @@ class RecordingViewModel @Inject constructor(
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeepAliveHint.None)
 
   init {
+    // Onboarding is shown instead of the timeline, so no first page will ever arrive: do not hold the splash.
+    if (state.value == RecordingState.Onboarding) startupGate.markReady()
     // Retention and orphan cleanup also run on app start (ADR 0002).
     viewModelScope.launch {
       delay(CONNECT_GRACE_MILLIS)

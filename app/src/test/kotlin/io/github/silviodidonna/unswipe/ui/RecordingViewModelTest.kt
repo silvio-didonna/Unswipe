@@ -61,10 +61,21 @@ class RecordingViewModelTest {
   private val clock = MutableClock(0)
   private val settings = FakeSettingsRepository()
 
-  private fun viewModel(): RecordingViewModel {
+  private val gate = StartupGate()
+
+  private fun viewModel(startupGate: StartupGate = gate): RecordingViewModel {
     val repo = NotificationRepository(dao, FakeIgnoredAppDao())
     val housekeeping = Housekeeping(RetentionCleaner(repo, FakeRetentionStore(), clock), repo, AttachmentStore(root, XorKeyWrapper()), FakeCaptureSettings(), clock)
-    return RecordingViewModel(env, status, housekeeping, repo, settings, clock)
+    return RecordingViewModel(env, status, housekeeping, repo, settings, clock, startupGate)
+  }
+
+  @Test fun onboardingOpensTheStartupGateOtherStatesDoNot() {
+    viewModel()
+    assertFalse(gate.keepSplash(0))
+    env.onboardingDone = true
+    val other = StartupGate()
+    viewModel(other)
+    assertTrue(other.keepSplash(0))
   }
 
   @Test fun stateTable() {
