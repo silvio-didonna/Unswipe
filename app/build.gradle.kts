@@ -46,6 +46,10 @@ android {
   }
   signingConfigs {
     if (releaseKeystore != null) {
+      // AGP only says "Keystore file not set" when a password or alias is missing, so name the missing one.
+      listOf("storePassword" to "UNSWIPE_KEYSTORE_PASSWORD", "keyAlias" to "UNSWIPE_KEY_ALIAS", "keyPassword" to "UNSWIPE_KEY_PASSWORD").forEach { (prop, env) ->
+        require(signingValue(env, prop) != null) { "Signing: '$prop' is missing in keystore.properties (or env $env)" }
+      }
       create("release") {
         storeFile = rootProject.file(releaseKeystore)
         storePassword = signingValue("UNSWIPE_KEYSTORE_PASSWORD", "storePassword")
