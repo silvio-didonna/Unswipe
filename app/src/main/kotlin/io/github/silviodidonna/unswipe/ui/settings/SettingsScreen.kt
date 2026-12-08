@@ -49,6 +49,7 @@ import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
 import io.github.silviodidonna.unswipe.ui.common.ExportDialog
 import io.github.silviodidonna.unswipe.ui.common.MessageEffect
+import io.github.silviodidonna.unswipe.ui.common.openPrivacyPolicy
 import io.github.silviodidonna.unswipe.ui.common.rememberExportLauncher
 import io.github.silviodidonna.unswipe.ui.lock.LocalDeviceAuth
 import kotlinx.coroutines.launch
@@ -65,6 +66,8 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
   MessageEffect(state.message, snackbar, viewModel::messageShown)
   val auth = LocalDeviceAuth.current
   val scope = rememberCoroutineScope()
+  val context = LocalContext.current
+  val noBrowser = stringResource(R.string.privacy_policy_unavailable)
   val noScreenLock = stringResource(R.string.lock_needs_screen_lock)
   var exporting by rememberSaveable { mutableStateOf(false) }
   var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +117,7 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
       onOpenIgnored = onOpenIgnored,
       onExport = { exporting = true },
       onDeleteAll = { confirmDelete = true },
+      onPrivacyPolicy = { if (!context.openPrivacyPolicy()) scope.launch { snackbar.showSnackbar(noBrowser) } },
     )
   }
 }
@@ -131,6 +135,7 @@ fun SettingsContent(
   onOpenIgnored: () -> Unit,
   onExport: () -> Unit,
   onDeleteAll: () -> Unit,
+  onPrivacyPolicy: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Column(modifier.verticalScroll(rememberScrollState())) {
@@ -170,6 +175,8 @@ fun SettingsContent(
     }
     Header(R.string.export_title)
     ListItem(modifier = Modifier.clickable(onClick = onExport), headlineContent = { Text(stringResource(R.string.export_all)) })
+    Header(R.string.privacy_policy)
+    ListItem(modifier = Modifier.clickable(onClick = onPrivacyPolicy), headlineContent = { Text(stringResource(R.string.privacy_policy_open)) })
     Header(R.string.settings_danger)
     Button(
       onClick = onDeleteAll,

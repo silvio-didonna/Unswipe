@@ -1,13 +1,14 @@
 # Unswipe — Functional spec (MVP)
 
-Status: draft, to confirm before phase 2. Settled choices live in
+Status: current. Settled choices live in
 [DECISIONS.md](DECISIONS.md).
 
 ## Platform
 - minSdk 26, targetSdk/compileSdk: latest stable at scaffold time.
 - Package id: `io.github.silviodidonna.unswipe`.
-- Distribution: GitHub Releases, F-Droid and Google Play, one signing key
-  (ADR 0003).
+- Distribution: GitHub Releases only at first; F-Droid deferred (non-reproducible
+  R8, DECISIONS #28) and Google Play deferred (registration fee). One signing
+  key (ADR 0003).
 - No `INTERNET` permission.
 
 ## Features
@@ -64,18 +65,22 @@ Status: draft, to confirm before phase 2. Settled choices live in
 - Database encrypted with SQLCipher; random passphrase wrapped by an Android
   Keystore key.
 - Optional biometric lock (with device credential fallback) when opening the
-  app; content hidden in the recent-apps screen (`FLAG_SECURE`) while locked.
+  app; content hidden in the recent-apps screen (`FLAG_SECURE`) whenever the Lock is on, not only while locked:
+  the system takes the recents thumbnail as the app goes to the background, before it locks.
+  This also blocks screenshots while the Lock is on.
 - Database excluded from cloud backup and device-to-device transfer.
 - Lock off by default; when on, locks as soon as the app goes to background,
   with an optional 1 or 5 minute grace period.
 
-### Google Play requirements
+### Google Play requirements (deferred)
+Play is not used for the first release (registration fee, see DECISIONS #8). Kept
+for when Play is added.
 - Privacy policy published on GitHub Pages.
 - Prominent disclosure screen in onboarding before sending the user to grant
   notification access.
 - Data safety form: notification content collected and stored on device only,
   not shared.
-- Closed test with 12 testers for 14 days before production (phase 6).
+- Closed test with 12 testers for 14 days before production (only when Play is added; no longer part of phase 6).
 
 ### Permissions (least privilege)
 Requested in the manifest, nothing else:
@@ -88,8 +93,8 @@ Special access, not a manifest permission:
 - Notification access, granted by the user from system settings, with an
   onboarding screen that explains why and links there. If access is revoked
   or the listener stops, history stays browsable and a banner offers to
-  re-enable recording. Declared in the Play
-  Data safety form and covered by an in-app prominent disclosure.
+  re-enable recording. Covered (and, if Play is added, declared in the Play
+  Data safety form) by an in-app prominent disclosure.
 
 Avoided on purpose:
 - `INTERNET`, `ACCESS_NETWORK_STATE`: no network.
@@ -114,4 +119,4 @@ A release check compares the merged release manifest against this list.
 3. `NotificationListenerService` and onboarding for access.
 4. Compose UI: timeline, by-app, search, detail, settings, biometric lock.
 5. Tests: unit, Compose UI, screenshot, end-to-end.
-6. Release: signing, R8, reproducible build, F-Droid metadata.
+6. Release: signing, R8, signed APK with checksums on GitHub Releases. F-Droid metadata kept as a draft (deferred).

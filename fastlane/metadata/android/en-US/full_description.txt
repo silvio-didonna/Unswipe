@@ -1,0 +1,29 @@
+Unswipe keeps a history of the notifications your phone receives, so you can read one again after you swipe it away. Everything stays on your device.
+
+What it does
+- Saves each notification: app, title, text, long text, time, and the labels of its buttons.
+- Chat notifications are saved message by message, with sender and time.
+- Records when and how a notification was removed: swiped by you, cancelled by the app, or cleared with "clear all". A filter shows only the ones you swiped.
+- Timeline with newest first, a by-app view with counts, and full-text search.
+- Ignore any app: its new notifications are no longer saved. You can also delete its existing history.
+- Optional, off by default: save the large picture or chat photo of a notification, stored as encrypted files.
+- Export to JSON or CSV with the system file picker, for everything or for one app. The exported file is NOT encrypted, and images are not included.
+- Automatic cleanup after 7, 30 (default) or 90 days, or never.
+- Delete one notification, one app's history, or all data.
+
+Privacy and security
+- No network permission. No analytics, no crash reporting, no ads, no account.
+- The database is encrypted with SQLCipher. Its random passphrase is protected by an Android Keystore key.
+- Optional Lock: opens only after biometrics or your device PIN, pattern or password. While it is on, the app is hidden in the recent-apps view and screenshots are blocked.
+- The history is excluded from cloud backup and device-to-device transfer.
+- Ongoing notifications (for example media players) and group summaries are not saved by default, and Unswipe never saves its own.
+
+Notification access is required
+Android only lets an app read notifications after you grant it "Notification access" in system settings. Unswipe explains this when you first open it and then takes you to that screen. Without access, nothing is recorded; your saved history stays readable, and a banner offers to turn recording back on. You can revoke access at any time.
+
+Notifications can contain private messages and one-time codes. Unswipe reads them only to save them on your phone, and shares them with nobody.
+
+Open source
+Unswipe is free software under the GPL-3.0 license. Source code, issues and privacy policy: https://github.com/silvio-didonna/Unswipe
+
+Limits: work profiles and other users are not supported. If Android loses the Keystore key (some device restores can do this), the encrypted history cannot be read.

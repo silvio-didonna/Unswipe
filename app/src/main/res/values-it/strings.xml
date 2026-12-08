@@ -1,8 +1,12 @@
 <resources>
     <string name="app_name">Unswipe</string>
     <string name="onboarding_title">Conserva la cronologia delle notifiche</string>
-    <string name="onboarding_disclosure">Unswipe ha bisogno dell\'accesso alle notifiche per registrare quelle che riceve questo telefono, così puoi rileggerne una anche dopo averla rimossa.\n\nCosa legge: nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.\n\nDove va: da nessuna parte. Tutto resta cifrato su questo dispositivo. Unswipe non ha accesso alla rete e non condivide nulla.\n\nPuoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche. La cronologia salvata resta nell\'app.</string>
+    <string name="onboarding_disclosure">Unswipe ha bisogno dell\'accesso alle notifiche per registrare quelle che riceve questo telefono, così puoi rileggerne una anche dopo averla rimossa.\n\nCosa legge: nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.\n\nDove va: da nessuna parte. Tutto resta cifrato su questo dispositivo. Unswipe non ha accesso alla rete e non condivide nulla.\n\nPer quanto tempo: 30 giorni per impostazione predefinita; puoi cambiarlo in Impostazioni o conservare tutto.\n\nEsportazione: solo se la richiedi. Un file esportato non è cifrato e sei tu a scegliere dove va.\n\nPuoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche. La cronologia salvata resta nell\'app.</string>
     <string name="onboarding_continue">Vai alle Impostazioni</string>
+    <string name="onboarding_decline">Non ora</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
+    <string name="privacy_policy_open">Leggi l\'informativa sulla privacy</string>
+    <string name="privacy_policy_unavailable">Nessuna app trovata per aprire l\'informativa sulla privacy</string>
     <string name="recording_stopped">La registrazione è ferma. Le nuove notifiche non vengono salvate.</string>
     <string name="recording_turn_on">Attiva</string>
 

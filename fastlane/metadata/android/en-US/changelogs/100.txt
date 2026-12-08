@@ -1,0 +1,7 @@
+First release (0.1.0).
+- Saves notifications as they arrive, with how they were removed
+- Search, by-app view and per-app ignore list
+- Encrypted database, optional biometric Lock
+- Optional images, JSON and CSV export
+- Automatic cleanup: 7, 30, 90 days or never
+- No network access, no analytics

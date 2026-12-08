@@ -21,7 +21,7 @@ import io.github.silviodidonna.unswipe.R
 
 /** Prominent disclosure shown before the user is sent to the system's notification access settings. */
 @Composable
-fun OnboardingScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
+fun OnboardingScreen(onContinue: () -> Unit, onDecline: () -> Unit, onPrivacyPolicy: () -> Unit, modifier: Modifier = Modifier) {
   Column(
     modifier = modifier.verticalScroll(rememberScrollState()).padding(24.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -29,6 +29,8 @@ fun OnboardingScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
     Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineMedium)
     Text(stringResource(R.string.onboarding_disclosure), style = MaterialTheme.typography.bodyLarge)
     Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_continue)) }
+    TextButton(onClick = onDecline, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_decline)) }
+    TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.privacy_policy)) }
   }
 }
 

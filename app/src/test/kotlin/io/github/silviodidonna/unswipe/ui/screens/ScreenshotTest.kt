@@ -103,7 +103,7 @@ class ScreenshotTest {
         retention = RetentionPeriod.Days30, attachmentsEnabled = true, attachmentCapBytes = 250L * 1024 * 1024, lockEnabled = true,
         lockGraceMinutes = 1, apps = apps, excludedApps = setOf("com.example.mail"), storageBytes = 2_000_000,
       ),
-      {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {},
+      {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {},
     )
   }
 
@@ -113,7 +113,7 @@ class ScreenshotTest {
 
   @Test fun lock() = shot("lock") { LockScreen({}) }
 
-  @Test fun onboarding() = shot("onboarding") { OnboardingScreen({}) }
+  @Test fun onboarding() = shot("onboarding") { OnboardingScreen({}, {}, {}) }
 
   @Test fun recordingStoppedBanner() = shot("recording_stopped_banner") { RecordingStoppedBanner({}) }
 

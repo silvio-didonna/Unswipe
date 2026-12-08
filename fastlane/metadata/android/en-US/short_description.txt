@@ -1,0 +1,1 @@
+Offline, encrypted history of your notifications. Search, filter and export.

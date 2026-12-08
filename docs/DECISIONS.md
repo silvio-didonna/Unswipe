@@ -12,7 +12,7 @@ Domain terms are defined in `CONTEXT.md`.
 | 5 | minSdk | 26 | Settled |
 | 6 | Retention | Configurable 7/30/90 days or never; default 30 | Settled |
 | 7 | Package id | `io.github.silviodidonna.unswipe` (cannot change after the first release) | Settled |
-| 8 | Distribution | GitHub Releases, F-Droid and Google Play from the first release | Settled |
+| 8 | Distribution | First release on GitHub Releases only (signed APK + checksums). F-Droid deferred (#28); Google Play deferred: the registration fee is not paid for now. Play documents (`docs/store/*`, `docs/audits/play-policy.md`) are kept for later | Deferred (F-Droid, Play) |
 | 9 | Entries | One **Entry** per distinct content of a **Notification**; identical and progress-only updates skipped | Settled |
 | 10 | Removal | Store **Removal** time and **Removal reason**; filter "swiped by me" | Settled |
 | 11 | Default ignore | Ongoing/foreground-service notifications, group summaries, Unswipe itself. System apps stored, can be ignored per app | Settled |
@@ -24,14 +24,15 @@ Domain terms are defined in `CONTEXT.md`.
 | 17 | Attachment storage | Encrypted files in app-private storage, key in Android Keystore, referenced from the database ([ADR 0004](adr/0004-attachments-as-encrypted-files.md)) | Settled |
 | 18 | Attachment limits | Downscaled to max 1080 px; total cap 500 MB (configurable), oldest removed first; same retention as text | Settled |
 | 19 | Attachment switch | Global switch, off by default, plus per-app exclusion | Settled |
-| 20 | Signing | One upload/signing key for Play (key uploaded to Play App Signing), GitHub and F-Droid (reproducible builds) ([ADR 0003](adr/0003-one-signing-key-for-all-channels.md)) | Settled |
-| 21 | Play requirements | Privacy policy on GitHub Pages; prominent disclosure in onboarding before asking for notification access; Data safety form; 12-tester, 14-day closed test planned in phase 6 | Settled |
+| 20 | Signing | One developer signing key, used for GitHub Releases now; Play can be added later with the same key, uploaded to Play App Signing. F-Droid reproducible-build path blocked, see #28 ([ADR 0003](adr/0003-one-signing-key-for-all-channels.md)) | Settled |
+| 21 | Play requirements | Privacy policy on GitHub Pages; prominent disclosure in onboarding before asking for notification access; Data safety form; 12-tester, 14-day closed test. Deferred with Play (registration fee), to do only when Play is added | Deferred |
 | 22 | Export and attachments | Export is text only; each **Attachment** is listed but not included. ZIP export with images after the MVP | Settled |
 | 23 | Ignoring an app with history | New **Notifications** are no longer stored; existing **Entries** stay unless the user also chooses "delete its history" | Settled |
 | 24 | Retention "never" | Storage used shown in settings; no automatic cap on text; the 500 MB cap applies to **Attachments** only | Settled |
 | 25 | Notification access revoked | History stays browsable; a banner says recording is stopped, with a button to re-enable it | Settled |
 | 26 | Hidden-content notifications | Store whatever Android provides; no special handling (database encrypted, optional **Lock**) | Settled |
 | 27 | Gradle modules | Single `:app` module; UI/Domain/Data layers as packages. Split only if build times or visibility needs call for it (Android modularization guide: small codebases gain little) | Settled |
+| 28 | F-Droid deferred: non-reproducible R8 | R8 in AGP 9.5 (R8 9.5.29) gives different `classes.dex` on clean builds of the same commit, so F-Droid cannot rebuild an APK identical to ours. R8 stays enabled. Not submitted to F-Droid for now. Re-test trigger: a newer AGP/R8 release; if two clean `assembleRelease` builds match (`docs/RELEASING.md`, Reproducibility), revisit | Deferred |
 
 Other constraints: no network access, least permissions ([ADR 0002](adr/0002-least-permissions-no-workmanager.md)), no proprietary
 dependencies (F-Droid), English for code, docs and commits.
