@@ -22,7 +22,7 @@ Gradle version catalog (`gradle/libs.versions.toml`), AGP 9.
 - Plugins: `android-cli` (Android CLI: docs, emulator, layout, screen),
   `chrisbanes-skills` (Compose and Kotlin practices), `ponytail` (minimal
   code). Android skills are installed per project with
-  `android skills add --agent=claude --project=.` and committed.
+  `android skills add --agent=claude-code --project=.` and committed.
 - At the start of a coding task, check which of these are loaded. If one is
   missing (for example in a cloud session without the plugins), say so in one
   line and follow the matching rule below by hand: read the official page on
