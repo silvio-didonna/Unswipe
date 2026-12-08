@@ -1,11 +1,21 @@
 package io.github.silviodidonna.unswipe.ui.detail
 
+import io.github.silviodidonna.unswipe.ui.common.MaxContentWidth
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateUtils
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import io.github.silviodidonna.unswipe.ui.common.AppIcon
+import io.github.silviodidonna.unswipe.ui.common.SectionCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -155,37 +164,48 @@ fun DetailContent(
     },
   ) { padding ->
     Column(
-      Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      Modifier.fillMaxSize().verticalScroll(rememberScrollState()).consumeWindowInsets(padding).padding(padding),
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      val context = LocalContext.current
-      fun time(millis: Long) = DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
-      entry.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
-      Text(stringResource(R.string.detail_posted, time(entry.postTime)), style = MaterialTheme.typography.labelLarge)
-      (entry.bigText ?: entry.text)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-      if (state.messages.isNotEmpty()) {
-        Section(R.string.detail_messages) {
-          state.messages.forEach { m ->
-            Text("${m.sender ?: stringResource(R.string.detail_unknown_sender)} · ${time(m.time)}", style = MaterialTheme.typography.labelMedium)
-            Text(m.text)
+      Column(Modifier.widthIn(max = MaxContentWidth).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val context = LocalContext.current
+        fun time(millis: Long) = DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          AppIcon(entry.packageName, entry.appLabel)
+          Text(stringResource(R.string.detail_posted, time(entry.postTime)), style = MaterialTheme.typography.labelLarge)
+        }
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+          Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            entry.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
+            (entry.bigText ?: entry.text)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
           }
         }
-      }
-      if (entry.actionLabels.isNotEmpty()) {
-        Section(R.string.detail_actions) { Text(entry.actionLabels.joinToString(" · ")) }
-      }
-      val removal = entry.removalTime
-      Text(
-        if (removal == null) stringResource(R.string.detail_not_removed)
-        else stringResource(R.string.detail_removed, time(removal), stringResource(entry.removalReason.label())),
-        style = MaterialTheme.typography.bodyMedium,
-      )
-      if (state.attachments.isNotEmpty()) {
-        Section(R.string.detail_attachments) {
-          state.attachments.forEachIndexed { index, a -> AttachmentImage(a.fileName, index + 1, loadImage) }
+        if (state.messages.isNotEmpty()) {
+          Section(R.string.detail_messages) {
+            state.messages.forEach { m ->
+              Text("${m.sender ?: stringResource(R.string.detail_unknown_sender)} · ${time(m.time)}", style = MaterialTheme.typography.labelMedium)
+              Text(m.text)
+            }
+          }
         }
+        if (entry.actionLabels.isNotEmpty()) {
+          Section(R.string.detail_actions) { Text(entry.actionLabels.joinToString(" · ")) }
+        }
+        val removal = entry.removalTime
+        Text(
+          if (removal == null) stringResource(R.string.detail_not_removed)
+          else stringResource(R.string.detail_removed, time(removal), stringResource(entry.removalReason.label())),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (state.attachments.isNotEmpty()) {
+          Section(R.string.detail_attachments) {
+            state.attachments.forEachIndexed { index, a -> AttachmentImage(a.fileName, index + 1, loadImage) }
+          }
+        }
+        if (onOpenApp != null) FilledTonalButton(onClick = onOpenApp) { Text(stringResource(R.string.open_app, entry.appLabel)) }
       }
-      if (onOpenApp != null) OutlinedButton(onClick = onOpenApp) { Text(stringResource(R.string.open_app, entry.appLabel)) }
     }
   }
 }
@@ -199,8 +219,9 @@ private fun RemovalReason?.label() = when (this) {
 
 @Composable
 private fun Section(title: Int, content: @Composable () -> Unit) {
-  Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-  content()
+  SectionCard(stringResource(title)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+  }
 }
 
 @Composable

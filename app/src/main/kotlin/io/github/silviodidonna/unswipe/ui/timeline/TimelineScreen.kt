@@ -2,10 +2,35 @@ package io.github.silviodidonna.unswipe.ui.timeline
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.silviodidonna.unswipe.ui.common.AppIcon
+import io.github.silviodidonna.unswipe.ui.common.LargeBar
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,12 +51,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -53,7 +77,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.silviodidonna.unswipe.R
 import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
-import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
 import io.github.silviodidonna.unswipe.ui.common.EmptyState
 import io.github.silviodidonna.unswipe.ui.common.ExportDialog
@@ -147,12 +170,15 @@ fun TimelineContent(
   onIgnore: () -> Unit,
   onDelete: () -> Unit,
 ) {
+  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   Scaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     snackbarHost = { SnackbarHost(snackbar) },
     topBar = {
-      TopAppBar(
-        title = { Text(state.appLabel ?: stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { if (onBack != null) BackButton(onBack) },
+      LargeBar(
+        title = state.appLabel ?: stringResource(R.string.app_name),
+        scrollBehavior = scrollBehavior,
+        onBack = onBack,
         actions = {
           IconButton(onClick = onOpenApps) {
             Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.by_app))
@@ -165,15 +191,16 @@ fun TimelineContent(
       )
     },
   ) { padding ->
-    Column(Modifier.padding(padding)) {
-      SearchField(state.query, onQueryChange)
-      FilterRow(state, onSwipedOnlyChange, onAppFilter, appPicker = onBack == null)
-      if (state.items.isEmpty()) {
-        EmptyState(stringResource(if (state.query.isBlank()) R.string.timeline_empty else R.string.search_empty))
-      } else {
-        EntryList(state.items, state.hasMore, onLoadMore, onOpenEntry)
-      }
-    }
+    EntryList(
+      state = state,
+      padding = padding,
+      onQueryChange = onQueryChange,
+      onSwipedOnlyChange = onSwipedOnlyChange,
+      onAppFilter = onAppFilter,
+      appPicker = onBack == null,
+      onLoadMore = onLoadMore,
+      onOpenEntry = onOpenEntry,
+    )
   }
 }
 
@@ -191,14 +218,14 @@ private fun AppMenu(onExport: () -> Unit, onIgnore: () -> Unit, onDelete: () -> 
 }
 
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
   val text: TextFieldState = rememberTextFieldState(query)
   val latest by rememberUpdatedState(onQueryChange)
   LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect { latest(it) } }
-  OutlinedTextField(
+  TextField(
     state = text,
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-    label = { Text(stringResource(R.string.search)) },
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    placeholder = { Text(stringResource(R.string.search)) },
     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
     trailingIcon = {
       if (text.text.isNotEmpty()) {
@@ -207,7 +234,14 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         }
       }
     },
-    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+    lineLimits = TextFieldLineLimits.SingleLine,
+    shape = CircleShape,
+    colors = TextFieldDefaults.colors(
+      focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+      unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+      focusedIndicatorColor = Color.Transparent,
+      unfocusedIndicatorColor = Color.Transparent,
+    ),
   )
 }
 
@@ -217,16 +251,21 @@ private fun FilterRow(
   onSwipedOnlyChange: (Boolean) -> Unit,
   onAppFilter: (String?) -> Unit,
   appPicker: Boolean,
+  modifier: Modifier = Modifier,
 ) {
-  Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+  Row(
+    modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
     FilterChip(
       selected = state.swipedOnly,
       onClick = { onSwipedOnlyChange(!state.swipedOnly) },
       label = { Text(stringResource(R.string.filter_swiped)) },
+      leadingIcon = if (state.swipedOnly) ({ Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
     )
     if (appPicker && state.apps.isNotEmpty()) {
       var open by remember { mutableStateOf(false) }
-      androidx.compose.foundation.layout.Box {
+      Box {
         FilterChip(
           selected = state.packageName != null,
           onClick = { open = true },
@@ -244,36 +283,69 @@ private fun FilterRow(
 }
 
 @Composable
-private fun EntryList(items: List<TimelineItem>, hasMore: Boolean, onLoadMore: () -> Unit, onOpenEntry: (Long) -> Unit) {
+private fun EntryList(
+  state: TimelineUiState,
+  padding: PaddingValues,
+  onQueryChange: (String) -> Unit,
+  onSwipedOnlyChange: (Boolean) -> Unit,
+  onAppFilter: (String?) -> Unit,
+  appPicker: Boolean,
+  onLoadMore: () -> Unit,
+  onOpenEntry: (Long) -> Unit,
+) {
   val listState = rememberLazyListState()
   val loadMore by rememberUpdatedState(onLoadMore)
-  val more by rememberUpdatedState(hasMore)
-  val size by rememberUpdatedState(items.size)
+  val more by rememberUpdatedState(state.hasMore)
+  val size by rememberUpdatedState(state.items.size)
   LaunchedEffect(listState) {
     snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
       .collect { if (more && it >= size - LOAD_MORE_THRESHOLD) loadMore() }
   }
   val context = LocalContext.current
   val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-  LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
-    items(items, key = { it.key }, contentType = { it::class }) { item ->
-      when (item) {
-        is TimelineItem.Header -> Text(
-          DateUtils.formatDateTime(context, item.millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
-        )
-        is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), onOpenEntry)
+  // The search field and filters are pinned above the list, so scrolling never disposes them (focus, IME and query survive).
+  // Top and side insets pad the column; the bottom inset is list content padding so rows scroll under the navigation bar.
+  val direction = LocalLayoutDirection.current
+  val sides = PaddingValues(top = padding.calculateTopPadding(), start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction))
+  Column(Modifier.fillMaxSize().padding(sides).consumeWindowInsets(padding).imePadding()) {
+    SearchField(state.query, onQueryChange)
+    FilterRow(state, onSwipedOnlyChange, onAppFilter, appPicker)
+    LazyColumn(
+      state = listState,
+      modifier = Modifier.weight(1f).fillMaxWidth(),
+      contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+    ) {
+      if (state.items.isEmpty()) {
+        item(key = "empty", contentType = "empty") {
+          val searching = state.query.isNotBlank()
+          EmptyState(
+            text = stringResource(if (searching) R.string.search_empty else R.string.timeline_empty),
+            icon = if (searching) Icons.Filled.Search else Icons.Filled.Notifications,
+            modifier = Modifier.fillParentMaxHeight(0.6f),
+          )
+        }
+      }
+      items(state.items, key = { it.key }, contentType = { it::class }) { item ->
+        when (item) {
+          is TimelineItem.Header -> Text(
+            DateUtils.formatDateTime(context, item.millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+          )
+          is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), onOpenEntry)
+        }
       }
     }
   }
 }
 
 @Composable
-private fun EntryRow(entry: EntryEntity, time: String, onOpen: (Long) -> Unit) {
+private fun EntryRow(entry: EntryEntity, time: String, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
   ListItem(
-    modifier = Modifier.clickable { onOpen(entry.id) },
+    modifier = modifier.padding(horizontal = 16.dp, vertical = 1.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(entry.id) },
+    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    leadingContent = { AppIcon(entry.packageName, entry.appLabel) },
     overlineContent = { Text("${entry.appLabel} · $time", maxLines = 1, overflow = TextOverflow.Ellipsis) },
     headlineContent = { Text(entry.title ?: entry.text.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     supportingContent = (entry.text ?: entry.bigText)?.takeIf { entry.title != null }?.let { body ->

@@ -15,7 +15,7 @@ Date: 2026-12-08. Skill: `.claude/skills/play-policy-insights`, Mode B (no sub-a
 
 ## Findings, ranked
 1. Medium (fixed): disclosure screen had only "Continue to Settings", no decline action, and omitted retention and export
-   (`ui/recording/RecordingScreens.kt` `OnboardingScreen`; `res/values/strings.xml` `onboarding_disclosure`).
+   (`ui/recording/RecordingScreens.kt` `OnboardingScreen`; `res/values/strings.xml` `onboarding_point_*`, `onboarding_footer`).
 2. Medium (fixed): no privacy policy link inside the app (no `ACTION_VIEW`, no URL anywhere in `app/src/main`).
    Play expects one in the listing and the app.
 3. Low: privacy policy URL and developer contact email not yet set in the Console (docs, not code).

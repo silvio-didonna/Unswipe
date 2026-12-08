@@ -50,7 +50,7 @@ Data safety answers are in [data-safety.md](data-safety.md); the policy is in
 
 Shown by `OnboardingScreen` before the user is sent to the system's
 notification access screen (strings `onboarding_title`,
-`onboarding_disclosure`, `onboarding_continue` in `app/src/main/res/values/strings.xml`).
+`onboarding_point_*`, `onboarding_footer`, `onboarding_continue` in `app/src/main/res/values/strings.xml`).
 It states what is read (app name, title, text, message lines, button labels,
 and images only if turned on), where it goes (nowhere; encrypted on device; no
 network access; nothing shared) and how to turn it off. Reference it in the
