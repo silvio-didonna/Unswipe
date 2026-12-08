@@ -57,13 +57,13 @@ import io.github.silviodidonna.unswipe.ui.nav.DetailRoute
 private enum class DetailDialog { DeleteEntry, DeleteApp, Ignore }
 
 @Composable
-fun DetailScreen(route: DetailRoute, onBack: () -> Unit) {
+fun DetailScreen(route: DetailRoute, onBack: () -> Unit, onAppDeleted: (String) -> Unit) {
   val viewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(creationCallback = { it.create(route) })
   val state by viewModel.state.collectAsStateWithLifecycle()
   val snackbar = remember { SnackbarHostState() }
   MessageEffect(state.message, snackbar, viewModel::messageShown)
   val entry = state.entry
-  LaunchedEffect(state.loaded, entry == null) { if (state.loaded && entry == null) onBack() }
+  LaunchedEffect(state.loaded, entry == null) { if (state.loaded && entry == null) state.deletedApp?.let(onAppDeleted) ?: onBack() }
   if (entry == null) return
   val context = LocalContext.current
   // Resolvable through the <queries> launcher intent; null when the app is gone or has no launcher.

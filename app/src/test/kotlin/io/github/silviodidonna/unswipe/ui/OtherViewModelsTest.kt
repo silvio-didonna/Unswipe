@@ -102,6 +102,7 @@ class OtherViewModelsTest {
     runCurrent()
     assertTrue(fx.dao.entries.value.isEmpty())
     assertNull(vm.state.value.entry)
+    assertEquals("com.example.chat", vm.state.value.deletedApp)
   }
 
   @Test fun detailIgnoreWithHistoryDeletion() = runTest {

@@ -28,6 +28,8 @@ data class DetailUiState(
   val messages: List<MessageEntity> = emptyList(),
   val attachments: List<AttachmentEntity> = emptyList(),
   val message: UiMessage? = null,
+  /** Set once the app's history is being deleted: the screen closes past the app's own timeline. */
+  val deletedApp: String? = null,
 )
 
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)
@@ -43,13 +45,15 @@ class DetailViewModel @AssistedInject constructor(
   }
 
   private val message = MutableStateFlow<UiMessage?>(null)
+  private val deletedApp = MutableStateFlow<String?>(null)
 
   val state: StateFlow<DetailUiState> = combine(
     repository.observeEntry(route.id),
     repository.observeMessages(route.id),
     repository.observeAttachments(route.id),
     message,
-  ) { entry, messages, attachments, msg -> DetailUiState(true, entry, messages, attachments, msg) }
+    deletedApp,
+  ) { entry, messages, attachments, msg, deleted -> DetailUiState(true, entry, messages, attachments, msg, deleted) }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
 
   suspend fun loadImage(fileName: String): ImageBitmap? = images.load(fileName)
@@ -60,11 +64,13 @@ class DetailViewModel @AssistedInject constructor(
 
   fun deleteApp() {
     val pkg = state.value.entry?.packageName ?: return
+    deletedApp.value = pkg // before the delete, so the screen sees it when the Entry disappears
     viewModelScope.launch { eraser.deleteApp(pkg) }
   }
 
   fun ignoreApp(deleteHistory: Boolean) {
     val pkg = state.value.entry?.packageName ?: return
+    if (deleteHistory) deletedApp.value = pkg
     viewModelScope.launch {
       eraser.ignoreApp(pkg, deleteHistory)
       message.value = UiMessage.AppIgnored
