@@ -7,19 +7,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.silviodidonna.unswipe.ui.nav.AppNavigation
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
@@ -38,16 +40,25 @@ class MainActivity : ComponentActivity() {
       UnswipeTheme {
         val state by recording.state.collectAsStateWithLifecycle()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-          Column(modifier = Modifier.safeDrawingPadding()) {
-            if (state == RecordingState.Onboarding) {
-              OnboardingScreen(onContinue = {
+          if (state == RecordingState.Onboarding) {
+            OnboardingScreen(
+              modifier = Modifier.safeDrawingPadding(),
+              onContinue = {
                 recording.onboardingContinued()
                 openAccessSettings()
-              })
-            } else {
-              if (state.showBanner) RecordingStoppedBanner(onTurnOn = ::openAccessSettings)
-              // Placeholder until the UI lands in phase 4.
-              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.app_name)) }
+              },
+            )
+          } else {
+            Column {
+              if (state.showBanner) {
+                RecordingStoppedBanner(
+                  onTurnOn = ::openAccessSettings,
+                  modifier = Modifier.background(MaterialTheme.colorScheme.errorContainer).statusBarsPadding(),
+                )
+              }
+              // The screens' Scaffolds handle the insets; the banner already took the status bar.
+              val content = if (state.showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
+              AppNavigation(modifier = content.weight(1f))
             }
           }
         }
