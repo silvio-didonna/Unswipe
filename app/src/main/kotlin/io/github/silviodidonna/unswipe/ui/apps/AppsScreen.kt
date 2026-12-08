@@ -54,15 +54,28 @@ fun AppsScreen(onOpenApp: (String) -> Unit, onBack: () -> Unit) {
       onDismiss = { toDelete = null },
     )
   }
+  AppsContent(apps = state.apps, snackbar = snackbar, onOpenApp = onOpenApp, onBack = onBack, onDelete = { toDelete = it })
+}
+
+/** [apps] is null until loaded. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppsContent(
+  apps: List<AppSummary>?,
+  snackbar: SnackbarHostState,
+  onOpenApp: (String) -> Unit,
+  onBack: () -> Unit,
+  onDelete: (String) -> Unit,
+) {
   Scaffold(
     snackbarHost = { SnackbarHost(snackbar) },
     topBar = { TopAppBar(title = { Text(stringResource(R.string.by_app)) }, navigationIcon = { BackButton(onBack) }) },
   ) { padding ->
     when {
-      state.apps == null -> Unit
+      apps == null -> Unit
       apps.isEmpty() -> EmptyState(stringResource(R.string.timeline_empty), Modifier.padding(padding))
       else -> LazyColumn(Modifier.padding(padding)) {
-        items(apps, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onDelete = { toDelete = app.packageName }) }
+        items(apps, key = { it.packageName }) { app -> AppRow(app, onOpenApp, onDelete = { onDelete(app.packageName) }) }
       }
     }
   }

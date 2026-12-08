@@ -17,15 +17,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.silviodidonna.unswipe.R
+import io.github.silviodidonna.unswipe.data.IgnoredAppInfo
 import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.EmptyState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IgnoredScreen(onBack: () -> Unit) {
   val viewModel = hiltViewModel<IgnoredViewModel>()
   val state by viewModel.state.collectAsStateWithLifecycle()
-  val apps = state.apps
+  IgnoredContent(state.apps, onUnignore = viewModel::unignore, onBack = onBack)
+}
+
+/** [apps] is null until loaded. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IgnoredContent(apps: List<IgnoredAppInfo>?, onUnignore: (String) -> Unit, onBack: () -> Unit) {
   Scaffold(
     topBar = { TopAppBar(title = { Text(stringResource(R.string.ignored_apps)) }, navigationIcon = { BackButton(onBack) }) },
   ) { padding ->
@@ -38,7 +44,7 @@ fun IgnoredScreen(onBack: () -> Unit) {
             headlineContent = { Text(app.appLabel ?: app.packageName) },
             supportingContent = { Text(pluralStringResource(R.plurals.entry_count, app.count, app.count)) },
             trailingContent = {
-              TextButton(onClick = { viewModel.unignore(app.packageName) }) { Text(stringResource(R.string.unignore)) }
+              TextButton(onClick = { onUnignore(app.packageName) }) { Text(stringResource(R.string.unignore)) }
             },
           )
         }

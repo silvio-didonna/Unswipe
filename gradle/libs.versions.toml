@@ -16,6 +16,10 @@ serialization = "1.13.0"
 navigation3 = "1.2.2"
 androidxHilt = "1.4.0"
 androidxBiometric = "1.4.0"
+robolectric = "4.18.1"
+roborazzi = "1.81.0"
+androidxTestExt = "1.3.0"
+androidxTestRunner = "1.7.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -56,6 +60,19 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 junit = { module = "junit:junit", version.ref = "junit" }
 # runTest for suspend functions and Flow in unit tests.
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+# Runs Compose UI and screenshot tests on the JVM, without a device (Apache-2.0).
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+# Compose semantics tests (finders, assertions, actions); versions come from the BOM.
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+# Debug-only manifest entry with the ComponentActivity that createComposeRule launches.
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+# AndroidJUnit4 runner: lets one test class run under Robolectric (JVM) and on a device.
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExt" }
+# AndroidJUnitRunner for the instrumented tests (src/androidTest).
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+# Screenshot tests on Robolectric: records and verifies committed reference images (Apache-2.0).
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
@@ -63,3 +80,5 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+# Gradle tasks recordRoborazziDebug and verifyRoborazziDebug for the screenshot tests.
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
