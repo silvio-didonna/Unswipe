@@ -59,7 +59,7 @@ class FakeEntryDao : EntryDao() {
   override suspend fun allAttachmentFiles() = attachments.map { it.fileName }
 
   override suspend fun recordRemoval(key: String, time: Long, reason: RemovalReason): Int {
-    val last = latestForKey(key) ?: return 0
+    val last = latestForKey(key)?.takeIf { it.removalReason == null } ?: return 0
     entries.value = entries.value.map { if (it.id == last.id) it.copy(removalTime = time, removalReason = reason) else it }
     return 1
   }
@@ -79,6 +79,8 @@ class FakeEntryDao : EntryDao() {
 
   override suspend fun filesBefore(cutoff: Long) =
     filesOf(entries.value.filter { it.postTime < cutoff }.map { it.id }.toSet())
+
+  override suspend fun deleteEverything() = remove(entries.value.map { it.id }.toSet())
 
   override suspend fun deleteById(id: Long) = remove(setOf(id))
 

@@ -53,11 +53,11 @@ abstract class EntryDao {
   @Query("SELECT fileName FROM attachment")
   abstract suspend fun allAttachmentFiles(): List<String>
 
-  /** Marks the newest Entry of [key] as removed. Returns the rows changed (0 if unknown key). */
+  /** Marks the newest Entry of [key] as removed unless it already is. Returns the rows changed. */
   @Query(
     """
     UPDATE entry SET removalTime = :time, removalReason = :reason
-    WHERE id = (SELECT MAX(id) FROM entry WHERE notificationKey = :key)
+    WHERE id = (SELECT MAX(id) FROM entry WHERE notificationKey = :key) AND removalReason IS NULL
     """,
   )
   abstract suspend fun recordRemoval(key: String, time: Long, reason: RemovalReason): Int
@@ -71,6 +71,9 @@ abstract class EntryDao {
   @Query("SELECT fileName FROM attachment WHERE entryId IN (SELECT id FROM entry WHERE postTime < :cutoff)")
   protected abstract suspend fun filesBefore(cutoff: Long): List<String>
 
+  @Query("DELETE FROM entry")
+  protected abstract suspend fun deleteEverything()
+
   @Query("DELETE FROM entry WHERE id = :id")
   protected abstract suspend fun deleteById(id: Long)
 
@@ -80,13 +83,16 @@ abstract class EntryDao {
   @Query("DELETE FROM entry WHERE postTime < :cutoff")
   protected abstract suspend fun deleteBefore(cutoff: Long)
 
-  // The three delete functions return the attachment files the caller must now delete.
+  // The delete functions return the attachment files the caller must now delete.
   @Transaction
   open suspend fun delete(id: Long): List<String> = filesOfEntry(id).also { deleteById(id) }
 
   @Transaction
   open suspend fun deleteApp(packageName: String): List<String> =
     filesOfApp(packageName).also { deleteByApp(packageName) }
+
+  @Transaction
+  open suspend fun deleteAll(): List<String> = allAttachmentFiles().also { deleteEverything() }
 
   @Transaction
   open suspend fun deleteOlderThan(cutoff: Long): List<String> =

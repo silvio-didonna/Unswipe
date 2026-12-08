@@ -20,7 +20,7 @@ class NotificationRepository @Inject constructor(
   suspend fun insert(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Long? {
     if (ignoredApps.isIgnored(entry.packageName)) return null
     val last = entries.latestForKey(entry.notificationKey)
-    if (last != null && last.sameContentAs(entry) && sameMessages(entries.messagesOf(last.id), messages)) {
+    if (last != null && last.removalReason == null && last.sameContentAs(entry) && sameMessages(entries.messagesOf(last.id), messages)) {
       return null
     }
     return entries.insertWithMessages(entry, messages)
@@ -46,6 +46,8 @@ class NotificationRepository @Inject constructor(
 
   suspend fun deleteEntry(id: Long): List<String> = entries.delete(id)
 
+  suspend fun deleteAll(): List<String> = entries.deleteAll()
+
   suspend fun deleteOlderThan(cutoff: Long): List<String> = entries.deleteOlderThan(cutoff)
 
   /** Stops storing [packageName]; optionally deletes its history. */
@@ -63,5 +65,5 @@ class NotificationRepository @Inject constructor(
     filesOnDisk - entries.allAttachmentFiles().toSet()
 
   private fun sameMessages(stored: List<MessageEntity>, new: List<MessageEntity>) =
-    stored.map { Triple(it.sender, it.time, it.text) } == new.map { Triple(it.sender, it.time, it.text) }
+    stored.size == new.size && stored.zip(new).all { (a, b) -> a.sameContentAs(b) }
 }

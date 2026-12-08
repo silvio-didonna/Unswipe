@@ -70,6 +70,33 @@ class NotificationRepositoryTest {
     assertEquals(9_000L, v2.removalTime)
   }
 
+  @Test fun lateRemovalDoesNotOverwriteEarlierOne() = runTest {
+    repo.insert(entry())
+    repo.recordRemoval("k1", 1_000, RemovalReason.Swiped)
+    repo.recordRemoval("k1", 2_000, RemovalReason.Cancelled)
+    val e = dao.entries.value.single()
+    assertEquals(RemovalReason.Swiped, e.removalReason)
+    assertEquals(1_000L, e.removalTime)
+  }
+
+  @Test fun repostAfterRemovalIsStoredAsNewEntry() = runTest {
+    repo.insert(entry())
+    repo.recordRemoval("k1", 1_000, RemovalReason.Swiped)
+    assertNotNull(repo.insert(entry(time = 3_000)))
+    assertEquals(2, dao.entries.value.size)
+  }
+
+  @Test fun deleteAllReturnsAllAttachmentFilesAndEmptiesEverything() = runTest {
+    val a = repo.insert(entry(key = "a"), listOf(msg("x")))!!
+    val b = repo.insert(entry(key = "b", pkg = "com.other"))!!
+    repo.addAttachment(a, "a.bin")
+    repo.addAttachment(b, "b.bin")
+    assertEquals(listOf("a.bin", "b.bin"), repo.deleteAll())
+    assertEquals(emptyList<Any>(), dao.entries.value)
+    assertEquals(emptyList<Any>(), dao.messages)
+    assertEquals(emptyList<Any>(), dao.attachments)
+  }
+
   @Test fun eachRemovalReasonIsStored() = runTest {
     RemovalReason.entries.forEach { reason ->
       repo.insert(entry(key = reason.name))
