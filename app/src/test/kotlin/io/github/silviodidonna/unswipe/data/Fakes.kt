@@ -35,8 +35,15 @@ class FakeEntryDao : EntryDao() {
   }
 
   override suspend fun insertAttachment(attachment: AttachmentEntity): Long {
-    attachments += attachment
-    return attachments.size.toLong()
+    val id = (attachments.maxOfOrNull { it.id } ?: 0) + 1
+    attachments += attachment.copy(id = id)
+    return id
+  }
+
+  override suspend fun attachmentsOldestFirst() = attachments.sortedBy { it.id }
+
+  override suspend fun deleteAttachments(ids: List<Long>) {
+    attachments.removeAll { it.id in ids }
   }
 
   override suspend fun latestForKey(key: String) = entries.value.lastOrNull { it.notificationKey == key }

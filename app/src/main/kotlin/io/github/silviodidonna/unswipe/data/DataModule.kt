@@ -2,6 +2,12 @@ package io.github.silviodidonna.unswipe.data
 
 import android.content.Context
 import androidx.room.Room
+import io.github.silviodidonna.unswipe.data.attachments.AndroidImageLoader
+import io.github.silviodidonna.unswipe.data.attachments.AttachmentStore
+import io.github.silviodidonna.unswipe.data.capture.CaptureSettings
+import io.github.silviodidonna.unswipe.data.capture.ImageLoader
+import io.github.silviodidonna.unswipe.data.capture.NotificationMapper
+import io.github.silviodidonna.unswipe.data.capture.PrefsCaptureSettings
 import io.github.silviodidonna.unswipe.data.db.EntryDao
 import io.github.silviodidonna.unswipe.data.db.IgnoredAppDao
 import io.github.silviodidonna.unswipe.data.db.UnswipeDatabase
@@ -42,4 +48,19 @@ object DataModule {
   @Provides
   @Singleton
   fun retentionStore(@ApplicationContext context: Context): RetentionStore = PrefsRetentionStore(context)
+
+  @Provides
+  @Singleton
+  fun captureSettings(@ApplicationContext context: Context): CaptureSettings = PrefsCaptureSettings(context)
+
+  @Provides
+  fun notificationMapper(@ApplicationContext context: Context) = NotificationMapper(context.packageName)
+
+  @Provides
+  @Singleton
+  fun attachmentStore(@ApplicationContext context: Context) =
+    AttachmentStore(File(context.noBackupFilesDir, "attachments"), KeystoreKeyWrapper("unswipe_attachment_key"))
+
+  @Provides
+  fun imageLoader(@ApplicationContext context: Context): ImageLoader = AndroidImageLoader(context)
 }
