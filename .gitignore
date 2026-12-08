@@ -1,0 +1,40 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration (SDK path, secrets)
+local.properties
+*.env
+.env*
+
+# Signing material: never commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+release/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Claude Code personal settings
+.claude/settings.local.json

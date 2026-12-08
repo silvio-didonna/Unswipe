@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6  # v6.0.3+ supports SHA-256 repositories
+
+      - name: Check for Gradle project
+        id: gradle
+        run: |
+          if [ -f gradlew ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "No Gradle project yet, skipping."; fi
+
+      - uses: actions/setup-java@v5
+        if: steps.gradle.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.gradle.outputs.present == 'true'
+
+      - name: Build, lint and unit tests
+        if: steps.gradle.outputs.present == 'true'
+        run: ./gradlew assembleDebug lint testDebugUnitTest
+
+      - name: Upload reports
+        if: failure() && steps.gradle.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: '**/build/reports/'
