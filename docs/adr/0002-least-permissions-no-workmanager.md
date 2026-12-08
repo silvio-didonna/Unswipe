@@ -14,6 +14,9 @@ opened (measured on a device). A manifest receiver for `MY_PACKAGE_REPLACED`
 (not exported, no permission; the broadcast goes only to the updated app, so it
 is delivered to manifest receivers: `kb://android/about/versions/oreo/background`)
 asks for a rebind. It is not `RECEIVE_BOOT_COMPLETED`, which stays forbidden.
+On a Honor phone the rebind request alone left the listener unbound for minutes, so as a fallback the app also
+disables and re-enables its own listener component (`PackageManager.setComponentEnabledSetting`, `DONT_KILL_APP`),
+which makes the system rebind it; changing the state of an own component needs no permission.
 
 ## Consequences
 
