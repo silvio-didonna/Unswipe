@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.silviodidonna.unswipe.R
+import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
 import io.github.silviodidonna.unswipe.ui.common.BackButton
@@ -144,7 +145,7 @@ fun DetailContent(
             IconButton(onClick = { open = true }) {
               Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
               DropdownMenuItem(text = { Text(stringResource(R.string.ignore_app)) }, onClick = { open = false; onIgnore() })
               DropdownMenuItem(text = { Text(stringResource(R.string.delete_app_history)) }, onClick = { open = false; onDeleteApp() })
             }

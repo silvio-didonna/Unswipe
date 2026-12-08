@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.silviodidonna.unswipe.R
+import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 
 @Composable
 fun BackButton(onBack: () -> Unit) {
@@ -51,6 +52,7 @@ fun ConfirmDialog(
   onDismiss: () -> Unit,
   extra: (@Composable () -> Unit)? = null,
 ) {
+  if (LocalAppLocked.current) return
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title) },

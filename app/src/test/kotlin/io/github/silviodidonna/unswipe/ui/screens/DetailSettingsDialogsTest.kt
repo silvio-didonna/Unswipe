@@ -28,6 +28,7 @@ import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
 import io.github.silviodidonna.unswipe.ui.settings.SettingsContent
 import io.github.silviodidonna.unswipe.ui.settings.SettingsUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,7 +81,8 @@ class DetailSettingsDialogsTest {
     detail(DetailUiState(loaded = true, entry = entry().copy(id = 1)), onOpenApp = { opened = true }, onDelete = { deleted = true })
     rule.onNodeWithText(str(R.string.open_app, "Chat")).performScrollTo().performClick()
     rule.onNodeWithContentDescription(str(R.string.delete_entry_title)).performClick()
-    assertEquals(true, opened && deleted)
+    assertTrue("open app", opened)
+    assertTrue("delete", deleted)
   }
 
   // Settings
@@ -144,7 +146,8 @@ class DetailSettingsDialogsTest {
     rule.onNodeWithText(str(R.string.settings_storage)).performScrollTo().assertExists()
     rule.onNodeWithText(str(R.string.export_all)).performScrollTo().performClick()
     rule.onNodeWithText(str(R.string.delete_all)).performScrollTo().performClick()
-    assertEquals(true, exported && deleted)
+    assertTrue("export", exported)
+    assertTrue("delete all", deleted)
   }
 
   // Export dialog, Lock, onboarding

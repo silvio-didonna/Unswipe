@@ -54,6 +54,7 @@ class DeviceAuth(private val activity: FragmentActivity, private val lock: LockV
 
   /** Authenticates to turn the Lock on: nobody can enable a Lock they cannot pass. */
   fun authenticateToEnableLock() {
+    if (prompting) return // the open prompt is an unlock; it must not turn the Lock on
     lock.requestEnable()
     authenticate()
   }

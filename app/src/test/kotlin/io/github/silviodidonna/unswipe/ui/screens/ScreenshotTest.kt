@@ -30,6 +30,7 @@ import io.github.silviodidonna.unswipe.ui.timeline.TimelineContent
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineUiState
 import java.time.LocalDate
 import java.util.TimeZone
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +48,11 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
   @get:Rule val rule = createComposeRule()
 
+  private val originalZone = TimeZone.getDefault()
+
   @Before fun fixedTimeZone() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+
+  @After fun restoreTimeZone() = TimeZone.setDefault(originalZone)
 
   private val apps = listOf(AppSummary("com.example.chat", "Chat", 2, 2_000), AppSummary("com.example.mail", "Mail", 1, 1_000))
   private val chat = entry(key = "a", title = "Lunch?", text = "Noon at the usual place", time = 1_700_000_000_000).copy(id = 1)
