@@ -21,13 +21,13 @@ abstract class UnswipeDatabase : RoomDatabase() {
 }
 
 class Converters {
-  @TypeConverter fun fromLabels(labels: List<String>): String = labels.joinToString(SEPARATOR)
+  @TypeConverter fun fromLabels(labels: List<String>): String = labels.joinToString("") { it + SEPARATOR }
 
   @TypeConverter
-  fun toLabels(value: String): List<String> = if (value.isEmpty()) emptyList() else value.split(SEPARATOR)
+  fun toLabels(value: String): List<String> = value.split(SEPARATOR).dropLast(1)
 
   private companion object {
-    // ASCII unit separator: cannot appear in a button label in practice.
+    // Terminates every label (so [""] differs from []). ASCII unit separator: cannot appear in a button label in practice.
     const val SEPARATOR = "\u001F"
   }
 }
