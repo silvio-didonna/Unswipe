@@ -1,5 +1,6 @@
 package io.github.silviodidonna.unswipe.data
 
+import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.data.db.AttachmentEntity
 import io.github.silviodidonna.unswipe.data.db.EntryDao
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
@@ -23,6 +24,7 @@ class FakeEntryDao : EntryDao() {
   val attachments = mutableListOf<AttachmentEntity>()
   var lastFtsQuery: String? = null
   private var nextId = 1L
+  private var nextMessageId = 0L
 
   override suspend fun insertEntry(entry: EntryEntity): Long {
     val id = nextId++
@@ -31,7 +33,7 @@ class FakeEntryDao : EntryDao() {
   }
 
   override suspend fun insertMessages(messages: List<MessageEntity>) {
-    this.messages += messages
+    this.messages += messages.map { it.copy(id = ++nextMessageId) }
   }
 
   override suspend fun insertAttachment(attachment: AttachmentEntity): Long {
@@ -52,11 +54,33 @@ class FakeEntryDao : EntryDao() {
 
   override fun observeMessages(entryId: Long): Flow<List<MessageEntity>> = flowOf(messages.filter { it.entryId == entryId })
 
-  override fun observeEntries(packageName: String?): Flow<List<EntryEntity>> =
-    entries.map { list -> list.filter { packageName == null || it.packageName == packageName } }
+  override fun observeEntries(packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>> =
+    entries.map { list ->
+      list.filter { (packageName == null || it.packageName == packageName) && (!swipedOnly || it.removalReason == RemovalReason.Swiped) }
+        .sortedByDescending { it.postTime }.take(limit)
+    }
 
-  override fun search(ftsQuery: String, packageName: String?): Flow<List<EntryEntity>> {
+  override fun observeEntry(id: Long): Flow<EntryEntity?> = entries.map { list -> list.firstOrNull { it.id == id } }
+
+  override fun observeAppSummaries(): Flow<List<AppSummary>> = entries.map { list ->
+    list.groupBy { it.packageName }.map { (pkg, items) ->
+      val newest = items.maxBy { it.postTime }
+      AppSummary(pkg, newest.appLabel, items.size, newest.postTime)
+    }.sortedByDescending { it.latestPostTime }
+  }
+
+  override suspend fun entriesAfter(packageName: String?, afterId: Long, limit: Int) =
+    entries.value.filter { it.id > afterId && (packageName == null || it.packageName == packageName) }.sortedBy { it.id }.take(limit)
+
+  override suspend fun messagesOfEntries(entryIds: List<Long>) = messages.filter { it.entryId in entryIds }
+
+  override suspend fun attachmentsOfEntries(entryIds: List<Long>) = attachments.filter { it.entryId in entryIds }
+
+  var lastSearch: Triple<String?, Boolean, Int>? = null
+
+  override fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>> {
     lastFtsQuery = ftsQuery
+    lastSearch = Triple(packageName, swipedOnly, limit)
     return flowOf(emptyList())
   }
 
@@ -130,7 +154,8 @@ fun entry(
   pkg: String = "com.example.chat",
   time: Long = 1_000,
   title: String? = "Title",
+  label: String = "Chat",
 ) = EntryEntity(
-  packageName = pkg, appLabel = "Chat", title = title, text = text, bigText = null,
+  packageName = pkg, appLabel = label, title = title, text = text, bigText = null,
   postTime = time, channelId = null, category = null, notificationKey = key,
 )

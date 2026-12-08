@@ -1,5 +1,6 @@
 package io.github.silviodidonna.unswipe.data
 
+import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.data.db.MessageEntity
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
 import kotlinx.coroutines.flow.first
@@ -132,6 +133,65 @@ class NotificationRepositoryTest {
     repo.search("""hel "lo""", "p").first()
     assertEquals("\"hel\"* \"lo\"*", dao.lastFtsQuery)
     assertEquals(1, repo.search("  ").first().size)
+  }
+
+  @Test fun limitKeepsNewestAndSwipedOnlyFilters() = runTest {
+    repo.insert(entry(key = "a", time = 1))
+    repo.insert(entry(key = "b", time = 3))
+    repo.insert(entry(key = "c", time = 2))
+    repo.recordRemoval("a", 9, RemovalReason.Swiped)
+    repo.recordRemoval("b", 9, RemovalReason.Cancelled)
+    assertEquals(listOf("b", "c"), repo.observeEntries(limit = 2).first().map { it.notificationKey })
+    assertEquals(listOf("a"), repo.observeEntries(swipedOnly = true).first().map { it.notificationKey })
+    repo.search("x", "p", swipedOnly = true, limit = 7).first()
+    assertEquals(Triple<String?, Boolean, Int>("p", true, 7), dao.lastSearch)
+  }
+
+  @Test fun observeEntryEmitsNullAfterDelete() = runTest {
+    val id = repo.insert(entry())!!
+    assertEquals(id, repo.observeEntry(id).first()?.id)
+    repo.deleteEntry(id)
+    assertNull(repo.observeEntry(id).first())
+  }
+
+  @Test fun appSummariesCountAndOrderByLatest() = runTest {
+    repo.insert(entry(key = "a", pkg = "p1", time = 5, label = "One"))
+    repo.insert(entry(key = "b", pkg = "p1", time = 6, label = "One"))
+    repo.insert(entry(key = "c", pkg = "p2", time = 9, label = "Two"))
+    assertEquals(
+      listOf(AppSummary("p2", "Two", 1, 9), AppSummary("p1", "One", 2, 6)),
+      repo.observeAppSummaries().first(),
+    )
+  }
+
+  @Test fun ignoredAppInfosShowRemainingHistory() = runTest {
+    repo.insert(entry(key = "a", pkg = "p1", label = "One"))
+    repo.ignoreApp("p1", deleteHistory = false)
+    repo.ignoreApp("p2", deleteHistory = false)
+    assertEquals(
+      listOf(IgnoredAppInfo("p1", "One", 1), IgnoredAppInfo("p2", null, 0)),
+      repo.observeIgnoredAppInfos().first(),
+    )
+  }
+
+  @Test fun deleteAppReturnsItsFilesOnly() = runTest {
+    val a = repo.insert(entry(key = "a", pkg = "p1"))!!
+    val b = repo.insert(entry(key = "b", pkg = "p2"))!!
+    repo.addAttachment(a, "a.bin")
+    repo.addAttachment(b, "b.bin")
+    assertEquals(listOf("a.bin"), repo.deleteApp("p1"))
+    assertEquals(listOf("p2"), dao.entries.value.map { it.packageName })
+  }
+
+  @Test fun exportPagesAfterIdWithDetails() = runTest {
+    val a = repo.insert(entry(key = "a"), listOf(msg("one")))!!
+    val b = repo.insert(entry(key = "b", pkg = "other"))!!
+    repo.addAttachment(a, "a.bin")
+    val first = repo.entriesForExport(null, 0, 1).single()
+    assertEquals(listOf("one"), first.messages.map { it.text })
+    assertEquals(listOf("a.bin"), first.attachments.map { it.fileName })
+    assertEquals(b, repo.entriesForExport(null, a, 10).single().entry.id)
+    assertEquals(emptyList<Any>(), repo.entriesForExport("nope", 0, 10))
   }
 
   @Test fun orphanFilesAreOnDiskButNotReferenced() = runTest {
