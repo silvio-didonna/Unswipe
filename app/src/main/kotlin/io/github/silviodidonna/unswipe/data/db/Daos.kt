@@ -50,6 +50,12 @@ abstract class EntryDao {
   @Query("SELECT * FROM attachment WHERE entryId = :entryId ORDER BY id")
   abstract fun observeAttachments(entryId: Long): Flow<List<AttachmentEntity>>
 
+  @Query("SELECT * FROM attachment ORDER BY id")
+  abstract suspend fun attachmentsOldestFirst(): List<AttachmentEntity>
+
+  @Query("DELETE FROM attachment WHERE id IN (:ids)")
+  abstract suspend fun deleteAttachments(ids: List<Long>)
+
   @Query("SELECT fileName FROM attachment")
   abstract suspend fun allAttachmentFiles(): List<String>
 

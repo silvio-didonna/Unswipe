@@ -30,6 +30,23 @@ class NotificationRepository @Inject constructor(
     entries.insertAttachment(AttachmentEntity(entryId = entryId, messageId = messageId, fileName = fileName))
   }
 
+  /**
+   * Removes the oldest Attachments until their files total at most [capBytes] (DECISIONS #18).
+   * Returns the files to delete.
+   */
+  suspend fun trimAttachments(capBytes: Long, sizeOf: (String) -> Long): List<String> {
+    val all = entries.attachmentsOldestFirst()
+    var total = all.sumOf { sizeOf(it.fileName) }
+    val dropped = mutableListOf<AttachmentEntity>()
+    for (attachment in all) {
+      if (total <= capBytes) break
+      total -= sizeOf(attachment.fileName)
+      dropped += attachment
+    }
+    if (dropped.isNotEmpty()) entries.deleteAttachments(dropped.map { it.id })
+    return dropped.map { it.fileName }
+  }
+
   fun observeEntries(packageName: String? = null): Flow<List<EntryEntity>> = entries.observeEntries(packageName)
 
   /** Full-text search; a blank query lists everything. */
