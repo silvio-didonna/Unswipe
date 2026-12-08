@@ -22,7 +22,7 @@ sealed interface UiMessage {
 
 /**
  * Runs an Export into the stream from [open] (the Storage Access Framework document). Never logs content.
- * On failure the half-written document is removed through [discard] (best effort).
+ * On failure or cancellation the half-written document is removed through [discard] (best effort).
  */
 suspend fun EntryExporter.exportTo(
   format: ExportFormat,
@@ -33,6 +33,8 @@ suspend fun EntryExporter.exportTo(
   val out = withContext(Dispatchers.IO) { open() } ?: throw IOException("No output stream")
   out.use { UiMessage.ExportDone(export(format, packageName, it)) }
 } catch (e: CancellationException) {
+  // Cancelled mid-export (ViewModel cleared, app locked): the partial document must not stay.
+  withContext(NonCancellable + Dispatchers.IO) { runCatching(discard) }
   throw e
 } catch (_: Exception) {
   withContext(NonCancellable + Dispatchers.IO) { runCatching(discard) }

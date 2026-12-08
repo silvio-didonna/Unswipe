@@ -7,9 +7,11 @@ import io.github.silviodidonna.unswipe.ui.common.exportTo
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 
 class ExportToTest {
@@ -33,6 +35,16 @@ class ExportToTest {
       var discarded = 0
       val result = fx.exporter.exportTo(ExportFormat.Json, null, { discarded++ }) { Failing(error) }
       assertEquals(UiMessage.ExportFailed, result)
+      assertEquals(1, discarded)
+    }
+  }
+
+  @Test fun cancellationDiscardsTheDocumentAndRethrows() = runTest {
+    var discarded = 0
+    try {
+      fx.exporter.exportTo(ExportFormat.Csv, null, { discarded++ }) { Failing(CancellationException("cleared")) }
+      fail("expected cancellation")
+    } catch (_: CancellationException) {
       assertEquals(1, discarded)
     }
   }
