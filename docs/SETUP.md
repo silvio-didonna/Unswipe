@@ -45,13 +45,13 @@ Confirm each name with `android skills find <keyword>` first, then from the
 repo root:
 
 ```
-android skills add --agent=claude --project=. navigation-3
-android skills add --agent=claude --project=. edge-to-edge
-android skills add --agent=claude --project=. adaptive
-android skills add --agent=claude --project=. jetpack-compose-performance
-android skills add --agent=claude --project=. testing-setup
-android skills add --agent=claude --project=. android-permissions-security
-android skills add --agent=claude --project=. agp-9-upgrade
+android skills add --agent=claude-code --project=. navigation-3
+android skills add --agent=claude-code --project=. edge-to-edge
+android skills add --agent=claude-code --project=. adaptive
+android skills add --agent=claude-code --project=. jetpack-compose-performance
+android skills add --agent=claude-code --project=. testing-setup
+android skills add --agent=claude-code --project=. android-permissions-security
+android skills add --agent=claude-code --project=. agp-9-upgrade
 ```
 
 Later, before release: `r8-analyzer`, `play-policy-insights` (only if

@@ -31,6 +31,7 @@ Domain terms are defined in `CONTEXT.md`.
 | 24 | Retention "never" | Storage used shown in settings; no automatic cap on text; the 500 MB cap applies to **Attachments** only | Settled |
 | 25 | Notification access revoked | History stays browsable; a banner says recording is stopped, with a button to re-enable it | Settled |
 | 26 | Hidden-content notifications | Store whatever Android provides; no special handling (database encrypted, optional **Lock**) | Settled |
+| 27 | Gradle modules | Single `:app` module; UI/Domain/Data layers as packages. Split only if build times or visibility needs call for it (Android modularization guide: small codebases gain little) | Settled |
 
 Other constraints: no network access, least permissions ([ADR 0002](adr/0002-least-permissions-no-workmanager.md)), no proprietary
 dependencies (F-Droid), English for code, docs and commits.
