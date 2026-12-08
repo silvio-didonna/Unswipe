@@ -27,7 +27,7 @@ fun keepAliveHint(
   dismissedFor: Long,
 ): KeepAliveHint = when {
   state != RecordingState.Active -> KeepAliveHint.None
-  lastCaptureMillis != null && lastCaptureMillis != dismissedFor && nowMillis - lastCaptureMillis > staleHours * HOUR_MILLIS -> KeepAliveHint.Stale
+  lastCaptureMillis != null && lastCaptureMillis > dismissedFor && nowMillis - lastCaptureMillis > staleHours * HOUR_MILLIS -> KeepAliveHint.Stale
   !offered -> KeepAliveHint.Offer
   else -> KeepAliveHint.None
 }

@@ -138,6 +138,8 @@ class RecordingViewModelTest {
     // Dismissed for this newest entry: hidden; a newer entry brings the check back.
     assertEquals(KeepAliveHint.None, keepAliveHint(a, 1, 50 * hour, 12, true, 1))
     assertEquals(KeepAliveHint.Stale, keepAliveHint(a, 2, 50 * hour, 12, true, 1))
+    // The dismissed newest entry was deleted: the older one must not bring the card back.
+    assertEquals(KeepAliveHint.None, keepAliveHint(a, 1, 50 * hour, 12, true, 2))
     // Threshold option is honoured.
     assertEquals(KeepAliveHint.None, keepAliveHint(a, 1, 20 * hour, 24, true, 0))
     // Never together with the stopped banner or onboarding.
