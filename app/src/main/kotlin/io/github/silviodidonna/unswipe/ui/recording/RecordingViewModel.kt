@@ -102,6 +102,7 @@ class RecordingViewModel @Inject constructor(
   }
 
   companion object {
-    const val CONNECT_GRACE_MILLIS = 3_000L
+    // The system binds the listener ~7 s after a cold start (measured on a release build); 15 s leaves a margin.
+    const val CONNECT_GRACE_MILLIS = 15_000L
   }
 }
