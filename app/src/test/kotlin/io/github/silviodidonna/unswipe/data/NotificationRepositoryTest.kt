@@ -131,7 +131,7 @@ class NotificationRepositoryTest {
   @Test fun searchSendsSafeQueryAndBlankListsAll() = runTest {
     repo.insert(entry())
     repo.search("""hel "lo""", "p").first()
-    assertEquals("\"hel\"* \"lo\"*", dao.lastFtsQuery)
+    assertEquals("\"hel*\" \"lo*\"", dao.lastFtsQuery)
     assertEquals(1, repo.search("  ").first().size)
   }
 
