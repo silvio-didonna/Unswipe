@@ -85,6 +85,8 @@ import io.github.silviodidonna.unswipe.ui.common.MessageEffect
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.common.rememberExportLauncher
 import io.github.silviodidonna.unswipe.ui.nav.TimelineRoute
+import io.github.silviodidonna.unswipe.ui.recording.KeepAliveCard
+import io.github.silviodidonna.unswipe.ui.recording.KeepAliveHint
 import java.text.DateFormat
 import java.util.Date
 
@@ -95,6 +97,9 @@ fun TimelineScreen(
   onOpenApps: () -> Unit,
   onOpenSettings: () -> Unit,
   onBack: (() -> Unit)?,
+  hint: KeepAliveHint,
+  onOpenHint: () -> Unit,
+  onDismissHint: () -> Unit,
 ) {
   val viewModel = hiltViewModel<TimelineViewModel, TimelineViewModel.Factory>(creationCallback = { it.create(route) })
   val state by viewModel.state.collectAsStateWithLifecycle()
@@ -148,6 +153,9 @@ fun TimelineScreen(
     onExport = { exporting = true },
     onIgnore = { confirm = AppAction.Ignore },
     onDelete = { confirm = AppAction.Delete },
+    hint = hint,
+    onOpenHint = onOpenHint,
+    onDismissHint = onDismissHint,
   )
 }
 
@@ -169,6 +177,9 @@ fun TimelineContent(
   onExport: () -> Unit,
   onIgnore: () -> Unit,
   onDelete: () -> Unit,
+  hint: KeepAliveHint = KeepAliveHint.None,
+  onOpenHint: () -> Unit = {},
+  onDismissHint: () -> Unit = {},
 ) {
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   Scaffold(
@@ -200,6 +211,9 @@ fun TimelineContent(
       appPicker = onBack == null,
       onLoadMore = onLoadMore,
       onOpenEntry = onOpenEntry,
+      hint = hint,
+      onOpenHint = onOpenHint,
+      onDismissHint = onDismissHint,
     )
   }
 }
@@ -292,6 +306,9 @@ private fun EntryList(
   appPicker: Boolean,
   onLoadMore: () -> Unit,
   onOpenEntry: (Long) -> Unit,
+  hint: KeepAliveHint,
+  onOpenHint: () -> Unit,
+  onDismissHint: () -> Unit,
 ) {
   val listState = rememberLazyListState()
   val loadMore by rememberUpdatedState(onLoadMore)
@@ -315,6 +332,9 @@ private fun EntryList(
       modifier = Modifier.weight(1f).fillMaxWidth(),
       contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
     ) {
+      if (hint != KeepAliveHint.None) {
+        item(key = "keepalive", contentType = "keepalive") { KeepAliveCard(hint, onOpenHint, onDismissHint) }
+      }
       if (state.items.isEmpty()) {
         item(key = "empty", contentType = "empty") {
           val searching = state.query.isNotBlank()

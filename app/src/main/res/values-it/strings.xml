@@ -106,4 +106,27 @@
     <string name="onboarding_footer">Serve l\'accesso alle notifiche per rileggerne una dopo averla rimossa. Puoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche; la cronologia salvata resta nell\'app.</string>
     <string name="settings_cap_short_mb">%1$d MB</string>
     <string name="settings_cap_short_gb">%1$d GB</string>
+    <string name="keepalive_title">Mantieni attiva la registrazione</string>
+    <string name="keepalive_intro">Alcuni telefoni chiudono le app in background per risparmiare batteria. Questo può impedire a Unswipe di salvare le notifiche. Questi passaggi aiutano a evitarlo.</string>
+    <string name="keepalive_step_battery">1. Batteria</string>
+    <string name="keepalive_battery_text">Permetti a Unswipe di funzionare senza restrizioni della batteria.</string>
+    <string name="keepalive_battery_button">Apri impostazioni batteria</string>
+    <string name="keepalive_step_brand">2. Marca del telefono</string>
+    <string name="keepalive_brand_huawei">Huawei e Honor: apri Impostazioni, Batteria, Avvio app. Trova Unswipe, disattiva la gestione automatica, poi consenti Avvio automatico, Avvio secondario ed Esecuzione in background.</string>
+    <string name="keepalive_brand_xiaomi">Xiaomi, Redmi e POCO: apri Impostazioni, App, Gestisci app, Unswipe. Attiva Avvio automatico, poi imposta Risparmio batteria su Nessuna restrizione.</string>
+    <string name="keepalive_brand_oppo">Oppo, Realme e OnePlus: apri Impostazioni, App, Unswipe. Consenti Avvio automatico e Attività in background, e imposta l\'uso della batteria su Senza restrizioni.</string>
+    <string name="keepalive_brand_samsung">Samsung: apri Impostazioni, Batteria, Limiti di utilizzo in background. Controlla che Unswipe non sia negli elenchi delle app in stop, poi imposta l\'uso della batteria su Senza restrizioni.</string>
+    <string name="keepalive_brand_vivo">Vivo e iQOO: apri Impostazioni, Batteria, Consumo energetico in background. Imposta Unswipe su consumo elevato consentito e consenti l\'Avvio automatico.</string>
+    <string name="keepalive_brand_other">Apri le impostazioni della batteria o delle app del telefono. Permetti a Unswipe di avviarsi da solo e di funzionare in background, e imposta l\'uso della batteria su Senza restrizioni. I nomi cambiano da marca a marca.</string>
+    <string name="keepalive_brand_button">Apri impostazioni</string>
+    <string name="keepalive_step_recents">3. Blocca nelle app recenti</string>
+    <string name="keepalive_recents_text">Apri la schermata delle app recenti e trova Unswipe. Usa il suo menu o l\'icona e scegli Blocca o Mantieni aperta; su alcuni telefoni tocchi l\'icona del lucchetto o trascini la scheda verso il basso. Un\'app bloccata non viene chiusa da Cancella tutto.</string>
+    <string name="keepalive_offer_text">Alcuni telefoni fermano le app in background. Pochi passaggi mantengono attiva la registrazione di Unswipe.</string>
+    <string name="keepalive_stale_text">Da un po\' non viene salvata nessuna nuova notifica. Il telefono potrebbe aver fermato Unswipe.</string>
+    <string name="keepalive_show">Mostrami</string>
+    <string name="keepalive_fix">Risolvi</string>
+    <string name="keepalive_dismiss">Ignora</string>
+    <string name="settings_keepalive_open">Passaggi per mantenere attiva la registrazione</string>
+    <string name="settings_stale_title">Avvisa se non viene salvato nulla per</string>
+    <string name="settings_stale_hours">%1$d ore</string>
 </resources>

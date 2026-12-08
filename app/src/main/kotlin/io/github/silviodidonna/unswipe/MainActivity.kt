@@ -64,6 +64,7 @@ class MainActivity : FragmentActivity() {
     setContent {
       UnswipeTheme {
         val state by recording.state.collectAsStateWithLifecycle()
+        val hint by recording.hint.collectAsStateWithLifecycle()
         val locked by lock.locked.collectAsStateWithLifecycle()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
           BackHandler(enabled = locked, onBack = ::finish)
@@ -91,7 +92,7 @@ class MainActivity : FragmentActivity() {
                 }
                 // The screens' Scaffolds handle the insets; the banner already took the status bar.
                 val content = if (state.showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
-                CompositionLocalProvider(LocalDeviceAuth provides auth) { AppNavigation(modifier = content.weight(1f)) }
+                CompositionLocalProvider(LocalDeviceAuth provides auth) { AppNavigation(hint, recording::hintOpened, recording::hintDismissed, content.weight(1f)) }
               }
             }
           }

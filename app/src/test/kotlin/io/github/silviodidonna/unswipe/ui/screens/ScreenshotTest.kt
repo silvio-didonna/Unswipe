@@ -21,7 +21,11 @@ import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.detail.DetailContent
 import io.github.silviodidonna.unswipe.ui.detail.DetailUiState
 import io.github.silviodidonna.unswipe.ui.ignored.IgnoredContent
+import io.github.silviodidonna.unswipe.ui.keepalive.Brand
+import io.github.silviodidonna.unswipe.ui.keepalive.KeepAliveContent
 import io.github.silviodidonna.unswipe.ui.lock.LockScreen
+import io.github.silviodidonna.unswipe.ui.recording.KeepAliveCard
+import io.github.silviodidonna.unswipe.ui.recording.KeepAliveHint
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
 import io.github.silviodidonna.unswipe.ui.settings.SettingsContent
@@ -110,6 +114,10 @@ class ScreenshotTest {
   @Test fun settingsLight() = settings(false)
 
   @Test fun settingsDark() = settings(true)
+
+  @Test fun keepAlive() = shot("keep_alive") { KeepAliveContent(Brand.Xiaomi, {}, {}) }
+
+  @Test fun keepAliveStaleCard() = shot("keep_alive_stale_card") { KeepAliveCard(KeepAliveHint.Stale, {}, {}) }
 
   @Test fun lock() = shot("lock") { LockScreen({}) }
 

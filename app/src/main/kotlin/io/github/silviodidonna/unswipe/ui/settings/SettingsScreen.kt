@@ -72,7 +72,7 @@ private const val MB = 1024L * 1024
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(onOpenIgnored: () -> Unit, onOpenKeepAlive: () -> Unit, onBack: () -> Unit) {
   val viewModel = hiltViewModel<SettingsViewModel>()
   val state by viewModel.state.collectAsStateWithLifecycle()
   val snackbar = remember { SnackbarHostState() }
@@ -130,6 +130,8 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
       },
       onGrace = viewModel::setLockGraceMinutes,
       onOpenIgnored = onOpenIgnored,
+      onStaleHours = viewModel::setStaleHours,
+      onOpenKeepAlive = onOpenKeepAlive,
       onExport = { exporting = true },
       onDeleteAll = { confirmDelete = true },
       onPrivacyPolicy = { if (!context.openPrivacyPolicy()) scope.launch { snackbar.showSnackbar(noBrowser) } },
@@ -152,6 +154,8 @@ fun SettingsContent(
   onDeleteAll: () -> Unit,
   onPrivacyPolicy: () -> Unit,
   modifier: Modifier = Modifier,
+  onStaleHours: (Int) -> Unit = {},
+  onOpenKeepAlive: () -> Unit = {},
   contentPadding: PaddingValues = PaddingValues(),
 ) {
   // The insets go inside the scroll area, so the first and last card can scroll past the system bars.
@@ -203,6 +207,17 @@ fun SettingsContent(
           ChoiceDropdown(CaptureSettings.LOCK_GRACE_MINUTES, state.lockGraceMinutes, onGrace, null) {
             if (it == 0) stringResource(R.string.settings_grace_immediately) else stringResource(R.string.settings_grace_minutes, it)
           }
+        }
+      }
+      SectionCard(stringResource(R.string.keepalive_title)) {
+        ListItem(
+          modifier = Modifier.clickable(onClick = onOpenKeepAlive),
+          colors = transparentListItemColors(),
+          headlineContent = { Text(stringResource(R.string.settings_keepalive_open)) },
+          trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        )
+        ChoiceDropdown(CaptureSettings.STALE_HOURS, state.staleHours, onStaleHours, stringResource(R.string.settings_stale_title)) {
+          stringResource(R.string.settings_stale_hours, it)
         }
       }
       state.storageBytes?.let { bytes ->
