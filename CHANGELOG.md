@@ -19,7 +19,6 @@ First release (versionCode 100), distributed as a signed APK on GitHub Releases 
   the app does not request internet permission, and Settings has a Privacy section
   (no internet permission, history stored only on this device and encrypted, no
   analytics).
-
 - Notification history: every posted notification is saved with its app, title,
   text, long text, post time, channel and category. Identical and progress-only
   updates do not create a new entry.
