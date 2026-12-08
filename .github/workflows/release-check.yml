@@ -21,7 +21,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # No keystore on CI: the release APK is built unsigned, like F-Droid builds it.
+      # No keystore on CI: the release APK is built unsigned.
       - name: Assemble unsigned release (R8 on) and lint
         run: ./gradlew assembleRelease lint
 

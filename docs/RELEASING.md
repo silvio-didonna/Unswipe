@@ -1,9 +1,9 @@
 # Releasing
 
-The first release goes to GitHub Releases and F-Droid only (Google Play is
-deferred, see "Later: Google Play"). All channels ship APKs signed with the same
-developer key ([ADR 0003](adr/0003-one-signing-key-for-all-channels.md)). The key
-is never committed and never created by CI or by an agent.
+The first release goes to GitHub Releases only, as a signed APK with checksums.
+F-Droid and Google Play are deferred (see "Later"). Every channel ships APKs
+signed with the same developer key ([ADR 0003](adr/0003-one-signing-key-for-all-channels.md)).
+The key is never committed and never created by CI or by an agent.
 
 ## Version
 
@@ -26,16 +26,18 @@ Back it up before using it: copy the `.jks` and both passwords to at least two
 offline places (for example an encrypted drive and a password manager). Losing the
 key blocks updates on every channel.
 
-Print the fingerprint and note it down (F-Droid and developer verification need it):
+Print the fingerprint and note it down (users and developer verification need it):
 
 ```sh
 keytool -list -v -keystore unswipe-release.jks -alias unswipe | grep SHA256
 ```
 
-## Later: Google Play
+## Later: F-Droid and Google Play
 
-Not used for now (registration fee). Everything below up to "Build the signed
-release" applies only if Play is added; the same key is reused (ADR 0003).
+F-Droid is deferred until R8 is deterministic (see "Known limitation" and
+DECISIONS #28); the draft is in [FDROID.md](FDROID.md). Google Play is deferred
+(registration fee). The next subsection applies only if Play is added; the same
+key is reused (ADR 0003).
 
 Google plans developer verification for sideloaded apps from 2027. Whether it
 will be free is not yet known: to be checked.
@@ -75,8 +77,12 @@ or export `UNSWIPE_KEYSTORE_FILE`, `UNSWIPE_KEYSTORE_PASSWORD`,
 # Later, for Play only: ./gradlew :app:bundleRelease (AAB)
 ```
 
+Publish: attach `app-release.apk` (rename to `unswipe-X.Y.Z.apk`) and a
+`SHA256SUMS` file (`sha256sum unswipe-X.Y.Z.apk > SHA256SUMS`) to the GitHub
+Release for tag `vX.Y.Z`.
+
 With nothing configured the build still works and produces
-`app-release-unsigned.apk` (used by CI and F-Droid). It never falls back to the
+`app-release-unsigned.apk` (used by CI). It never falls back to the
 debug key.
 
 ## Verify
@@ -111,7 +117,6 @@ Also, `META-INF/version-control-info.textproto` embeds the git commit hash, so
 the APK differs per commit by design.
 
 F-Droid implication: F-Droid cannot byte-match its build against our signed APK,
-so the "Reproducible Builds" path (publishing our signature) will fail. Use the
-normal path: F-Droid builds and signs with its own key. That conflicts with
-[ADR 0003](adr/0003-one-signing-key-for-all-channels.md) (one key for all
-channels), so it needs a decision from the owner. Re-test with newer AGP/R8.
+so the "Reproducible Builds" path fails. Owner decision: F-Droid is deferred,
+R8 stays as is, and the first release is GitHub only (DECISIONS #28, ADR 0003
+status update). Re-test with newer AGP/R8 before reconsidering.

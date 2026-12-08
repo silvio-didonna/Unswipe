@@ -6,8 +6,9 @@ Status: draft, to confirm before phase 2. Settled choices live in
 ## Platform
 - minSdk 26, targetSdk/compileSdk: latest stable at scaffold time.
 - Package id: `io.github.silviodidonna.unswipe`.
-- Distribution: GitHub Releases and F-Droid first; Google Play deferred
-  (registration fee), one signing key (ADR 0003).
+- Distribution: GitHub Releases only at first; F-Droid deferred (non-reproducible
+  R8, DECISIONS #28) and Google Play deferred (registration fee). One signing
+  key (ADR 0003).
 - No `INTERNET` permission.
 
 ## Features
@@ -118,4 +119,4 @@ A release check compares the merged release manifest against this list.
 3. `NotificationListenerService` and onboarding for access.
 4. Compose UI: timeline, by-app, search, detail, settings, biometric lock.
 5. Tests: unit, Compose UI, screenshot, end-to-end.
-6. Release: signing, R8, reproducible build, F-Droid metadata.
+6. Release: signing, R8, signed APK with checksums on GitHub Releases. F-Droid metadata kept as a draft (deferred).

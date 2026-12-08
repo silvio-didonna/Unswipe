@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.1.0] - Unreleased
 
-First release (versionCode 1). No release date is set yet.
+First release (versionCode 100), distributed as a signed APK on GitHub Releases only; F-Droid and Google Play are deferred. No release date is set yet.
 
 ### Added
 

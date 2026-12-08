@@ -14,11 +14,11 @@ them and export them. Open source and offline.
 
 ## Privacy
 Everything stays on your device. The app has no network access, no analytics
-and no proprietary dependencies, so it can be built and published on F-Droid.
+and no proprietary dependencies, so it stays F-Droid compatible.
 
 ## Install
-Planned channels, all signed with the same key: GitHub Releases and F-Droid.
-Google Play may follow later. None is published yet.
+First release: signed APK on GitHub Releases. F-Droid and Google Play may follow
+later (F-Droid needs a reproducible R8 build, see docs/DECISIONS.md #28). Nothing is published yet.
 
 ## Building
 Requirements: JDK 17+, Android SDK. Once the project is scaffolded:
@@ -34,7 +34,7 @@ Requirements: JDK 17+, Android SDK. Once the project is scaffolded:
 - [Privacy policy](docs/PRIVACY.md)
 - [Changelog](CHANGELOG.md)
 - [Releasing](docs/RELEASING.md)
-- [F-Droid notes](docs/FDROID.md)
+- [F-Droid notes (deferred)](docs/FDROID.md)
 - [Contributor guide for AI agents](CLAUDE.md)
 
 ## License

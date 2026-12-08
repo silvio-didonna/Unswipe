@@ -3,7 +3,7 @@
 ## Goal
 Free, open source (GPL-3.0), offline Android app that stores the notification
 history locally, with search, per-app filters and export. Distributed on
-GitHub, F-Droid; Google Play later. All channels use the same signing key.
+GitHub Releases first (signed APK); F-Droid and Google Play later. All channels use the same signing key.
 
 Read before planning: `docs/SPEC.md` (what to build), `docs/DECISIONS.md`
 (what is settled and what is still open), `CONTEXT.md` (domain language: use

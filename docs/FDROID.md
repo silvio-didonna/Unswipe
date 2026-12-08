@@ -1,5 +1,9 @@
 # F-Droid inclusion notes
 
+> **Deferred.** F-Droid is not part of the first release: R8 output in AGP 9.5
+> is not reproducible (DECISIONS #28, RELEASING.md). This draft is kept for
+> when R8 is deterministic.
+
 Nothing here has been submitted. The metadata below is a draft for a merge
 request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata), to be filed by
 the owner after the first release tag exists. Signing and release steps are in
