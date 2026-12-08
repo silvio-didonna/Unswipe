@@ -37,8 +37,8 @@ class AppsViewModel @Inject constructor(
     viewModelScope.launch { eraser.deleteApp(packageName) }
   }
 
-  fun export(packageName: String, format: ExportFormat, open: () -> OutputStream?) {
-    viewModelScope.launch { message.value = exporter.exportTo(format, packageName, open) }
+  fun export(packageName: String, format: ExportFormat, discard: () -> Unit = {}, open: () -> OutputStream?) {
+    viewModelScope.launch { message.value = exporter.exportTo(format, packageName, discard, open) }
   }
 
   fun messageShown() {

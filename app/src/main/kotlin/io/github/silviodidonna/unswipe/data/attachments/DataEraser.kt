@@ -12,5 +12,9 @@ class DataEraser @Inject constructor(
 
   suspend fun deleteApp(packageName: String) = files.delete(repository.deleteApp(packageName))
 
+  /** Stops storing [packageName]; with [deleteHistory] its Entries and files go too. */
+  suspend fun ignoreApp(packageName: String, deleteHistory: Boolean) =
+    files.delete(repository.ignoreApp(packageName, deleteHistory))
+
   suspend fun deleteEntry(id: Long) = files.delete(repository.deleteEntry(id))
 }

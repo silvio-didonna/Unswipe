@@ -66,8 +66,8 @@ class DetailViewModel @AssistedInject constructor(
   fun ignoreApp(deleteHistory: Boolean) {
     val pkg = state.value.entry?.packageName ?: return
     viewModelScope.launch {
-      repository.ignoreApp(pkg, deleteHistory = false)
-      if (deleteHistory) eraser.deleteApp(pkg) else message.value = UiMessage.AppIgnored
+      eraser.ignoreApp(pkg, deleteHistory)
+      message.value = UiMessage.AppIgnored
     }
   }
 

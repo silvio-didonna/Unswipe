@@ -59,6 +59,7 @@ import io.github.silviodidonna.unswipe.ui.common.ExportDialog
 import io.github.silviodidonna.unswipe.ui.common.IgnoreAppDialog
 import io.github.silviodidonna.unswipe.ui.common.MessageEffect
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
+import io.github.silviodidonna.unswipe.ui.common.rememberExportLauncher
 import io.github.silviodidonna.unswipe.ui.nav.TimelineRoute
 import java.text.DateFormat
 import java.util.Date
@@ -75,9 +76,19 @@ fun TimelineScreen(
   val state by viewModel.state.collectAsStateWithLifecycle()
   val snackbar = remember { SnackbarHostState() }
   MessageEffect(state.message, snackbar, viewModel::messageShown)
+  val latestBack by rememberUpdatedState(onBack)
+  LaunchedEffect(viewModel) { viewModel.back.collect { latestBack?.invoke() } }
   var exporting by rememberSaveable { mutableStateOf(false) }
   var confirm by rememberSaveable { mutableStateOf<AppAction?>(null) }
-  ExportDialog(exporting, onDismiss = { exporting = false }, onExport = viewModel::export)
+  val startExport = rememberExportLauncher(viewModel::export)
+  ExportDialog(
+    exporting,
+    onDismiss = { exporting = false },
+    onChoose = {
+      exporting = false
+      startExport(it)
+    },
+  )
   when (confirm) {
     AppAction.Ignore -> IgnoreAppDialog(
       appLabel = state.appLabel.orEmpty(),

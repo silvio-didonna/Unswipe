@@ -12,6 +12,7 @@ import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -123,9 +124,45 @@ class TimelineViewModelTest {
     assertEquals(50, vm.rows().size)
   }
 
+  @Test fun sameQueryDoesNotResetPagination() = runTest {
+    fx.seeded = (1..120).map { entry("k$it", time = it * 1000L) }
+    val vm = started(vm())
+    runCurrent()
+    vm.loadMore()
+    runCurrent()
+    assertEquals(100, vm.rows().size)
+    vm.onQueryChange("") // the search field re-reports its initial text
+    runCurrent()
+    assertEquals(100, vm.rows().size)
+  }
+
+  @Test fun deleteAppOnAnAppScreenPopsBack() = runTest {
+    fx.seeded = listOf(entry("a"), entry("b", pkg = "com.example.mail", label = "Mail"))
+    val vm = vm("com.example.mail")
+    val backs = mutableListOf<Unit>()
+    vm.back.onEach { backs += it }.launchIn(backgroundScope)
+    vm.deleteApp()
+    runCurrent()
+    assertEquals(1, backs.size)
+  }
+
+  @Test fun ignoreWithHistoryOnAnAppScreenPopsBackButKeepingHistoryDoesNot() = runTest {
+    fx.seeded = listOf(entry("a"))
+    val vm = vm("com.example.chat")
+    val backs = mutableListOf<Unit>()
+    vm.back.onEach { backs += it }.launchIn(backgroundScope)
+    vm.ignoreApp(deleteHistory = false)
+    runCurrent()
+    assertTrue(backs.isEmpty())
+    vm.ignoreApp(deleteHistory = true)
+    runCurrent()
+    assertEquals(1, backs.size)
+  }
+
   @Test fun deleteAppRemovesItsEntriesAndClearsTheFilter() = runTest {
     fx.seeded = listOf(entry("a"), entry("b", pkg = "com.example.mail", label = "Mail"))
-    val vm = started(vm("com.example.mail"))
+    val vm = started(vm())
+    vm.onAppFilter("com.example.mail")
     runCurrent()
     vm.deleteApp()
     runCurrent()
@@ -155,6 +192,7 @@ class TimelineViewModelTest {
     runCurrent()
     assertTrue(fx.ignored.isIgnored("com.example.chat"))
     assertTrue(vm.rows().isEmpty())
+    assertEquals(UiMessage.AppIgnored, vm.state.value.message)
   }
 
   @Test fun exportWritesTheAppsEntriesAndReportsTheCount() = runTest {

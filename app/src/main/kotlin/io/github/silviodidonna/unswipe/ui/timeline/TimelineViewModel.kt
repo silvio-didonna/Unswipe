@@ -20,6 +20,8 @@ import java.io.OutputStream
 import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -60,6 +63,11 @@ class TimelineViewModel @AssistedInject constructor(
   private val packageName = MutableStateFlow(route.packageName)
   private val limit = MutableStateFlow(NotificationRepository.PAGE_SIZE)
   private val message = MutableStateFlow<UiMessage?>(null)
+  private val scoped = route.packageName != null
+  private val _back = Channel<Unit>(Channel.BUFFERED)
+
+  /** One-shot: the screen should pop back. */
+  val back: Flow<Unit> = _back.receiveAsFlow()
 
   private data class Params(val query: String, val swipedOnly: Boolean, val packageName: String?, val limit: Int)
 
@@ -81,6 +89,7 @@ class TimelineViewModel @AssistedInject constructor(
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packageName = route.packageName))
 
   fun onQueryChange(value: String) {
+    if (value == query.value) return // the field re-reports its initial text on every entry
     query.value = value
     limit.value = NotificationRepository.PAGE_SIZE
   }
@@ -104,22 +113,26 @@ class TimelineViewModel @AssistedInject constructor(
     val pkg = packageName.value ?: return
     viewModelScope.launch {
       eraser.deleteApp(pkg)
-      packageName.value = null
+      leaveApp()
     }
+  }
+
+  /** The app's history is gone: an app-scoped screen closes, the all-apps screen drops its filter. */
+  private suspend fun leaveApp() {
+    if (scoped) _back.send(Unit) else packageName.value = null
   }
 
   fun ignoreApp(deleteHistory: Boolean) {
     val pkg = packageName.value ?: return
     viewModelScope.launch {
-      repository.ignoreApp(pkg, deleteHistory = false)
-      if (deleteHistory) eraser.deleteApp(pkg)
-      if (deleteHistory) packageName.value = null
+      eraser.ignoreApp(pkg, deleteHistory)
+      if (deleteHistory) leaveApp()
       message.value = UiMessage.AppIgnored
     }
   }
 
-  fun export(format: ExportFormat, open: () -> OutputStream?) {
-    viewModelScope.launch { message.value = exporter.exportTo(format, packageName.value, open) }
+  fun export(format: ExportFormat, discard: () -> Unit = {}, open: () -> OutputStream?) {
+    viewModelScope.launch { message.value = exporter.exportTo(format, packageName.value, discard, open) }
   }
 
   fun messageShown() {

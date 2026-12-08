@@ -100,7 +100,7 @@ fun MessageEffect(message: UiMessage?, host: SnackbarHostState, onShown: () -> U
     UiMessage.DataDeleted -> stringResource(R.string.data_deleted)
   }
   LaunchedEffect(message) {
-    onShown()
     host.showSnackbar(text)
+    onShown()
   }
 }

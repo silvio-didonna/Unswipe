@@ -44,11 +44,12 @@ import kotlinx.coroutines.launch
 class MainActivity : FragmentActivity() {
   private val recording: RecordingViewModel by viewModels()
   private val lock: LockViewModel by viewModels()
-  private val auth = DeviceAuth(this)
+  private lateinit var auth: DeviceAuth
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    auth = DeviceAuth(this, lock::unlock)
     // Secure whenever the Lock is on: recents takes its thumbnail before the app locks.
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -109,7 +110,7 @@ class MainActivity : FragmentActivity() {
   }
 
   private fun unlock() {
-    if (auth.canEnforce()) auth.authenticate(lock::unlock) else lock.unlock()
+    if (auth.canEnforce()) auth.authenticate() else lock.unlock()
   }
 
   private fun openAccessSettings() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
