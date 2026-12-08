@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -80,7 +79,8 @@ class RecordingViewModel @Inject constructor(
     }
     viewModelScope.launch {
       // collectLatest cancels the fallback as soon as the listener connects or access is revoked.
-      combine(granted, status.connected) { g, c -> g && !c }.filter { it }.collectLatest {
+      combine(granted, status.connected) { g, c -> g && !c }.collectLatest { needsRebind ->
+        if (!needsRebind) return@collectLatest
         env.requestRebind()
         restartListenerUntilConnected({ status.connected.value }, env::restartListenerComponent, { restarts }, { restarts++ })
       }

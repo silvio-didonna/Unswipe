@@ -132,6 +132,17 @@ class RecordingViewModelTest {
     assertEquals(3, env.restarts)
   }
 
+  @Test fun revokingAccessCancelsTheFallback() = runTest {
+    env.granted = true
+    val vm = viewModel()
+    vm.state.launchIn(backgroundScope)
+    runCurrent()
+    env.granted = false
+    vm.refresh()
+    advanceTimeBy(FALLBACK_FIRST_DELAY_MILLIS + FALLBACK_RETRY_MILLIS * 3)
+    assertEquals(0, env.restarts)
+  }
+
   @Test fun connectingCancelsTheFallback() = runTest {
     env.granted = true
     val vm = viewModel()

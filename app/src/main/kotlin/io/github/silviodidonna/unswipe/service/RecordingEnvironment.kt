@@ -37,7 +37,7 @@ class AndroidRecordingEnvironment @Inject constructor(
 
   override fun restartListenerComponent() {
     val component = ComponentName(context, UnswipeListenerService::class.java)
-    for (state in intArrayOf(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)) {
+    for (state in intArrayOf(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)) {
       context.packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
     }
   }
