@@ -1,6 +1,7 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
+  alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ksp)
   alias(libs.plugins.hilt)
 }
@@ -53,6 +54,7 @@ dependencies {
   ksp(libs.room.compiler)
   implementation(libs.androidx.sqlite)
   implementation(libs.sqlcipher.android)
+  implementation(libs.kotlinx.serialization.json)
 
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
