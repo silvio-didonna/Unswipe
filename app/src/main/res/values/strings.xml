@@ -126,5 +126,8 @@
     <string name="keepalive_dismiss">Dismiss</string>
     <string name="settings_keepalive_open">Steps to keep recording on</string>
     <string name="settings_stale_title">Warn when nothing is saved for</string>
-    <string name="settings_stale_hours">%1$d hours</string>
+    <plurals name="settings_stale_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
 </resources>

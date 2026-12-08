@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -217,7 +218,7 @@ fun SettingsContent(
           trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
         )
         ChoiceDropdown(CaptureSettings.STALE_HOURS, state.staleHours, onStaleHours, stringResource(R.string.settings_stale_title)) {
-          stringResource(R.string.settings_stale_hours, it)
+          pluralStringResource(R.plurals.settings_stale_hours, it, it)
         }
       }
       state.storageBytes?.let { bytes ->

@@ -128,5 +128,9 @@
     <string name="keepalive_dismiss">Ignora</string>
     <string name="settings_keepalive_open">Passaggi per mantenere attiva la registrazione</string>
     <string name="settings_stale_title">Avvisa se non viene salvato nulla per</string>
-    <string name="settings_stale_hours">%1$d ore</string>
+    <plurals name="settings_stale_hours">
+        <item quantity="one">%1$d ora</item>
+        <item quantity="many">%1$d ore</item>
+        <item quantity="other">%1$d ore</item>
+    </plurals>
 </resources>
