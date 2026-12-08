@@ -4,6 +4,7 @@ import io.github.silviodidonna.unswipe.capture.XorKeyWrapper
 import io.github.silviodidonna.unswipe.data.FakeEntryDao
 import io.github.silviodidonna.unswipe.data.FakeIgnoredAppDao
 import io.github.silviodidonna.unswipe.data.NotificationRepository
+import io.github.silviodidonna.unswipe.data.StorageUsage
 import io.github.silviodidonna.unswipe.data.attachments.AttachmentReader
 import io.github.silviodidonna.unswipe.data.attachments.AttachmentStore
 import io.github.silviodidonna.unswipe.data.attachments.DataEraser
@@ -26,6 +27,8 @@ class UiFixture {
   val reader = AttachmentReader(AttachmentStore(files, XorKeyWrapper()), UnconfinedTestDispatcher())
   val eraser = DataEraser(repository, reader)
   val exporter = EntryExporter(repository, UnconfinedTestDispatcher())
+  private val dbFile = Files.createTempFile("ui", ".db").toFile()
+  val storage = StorageUsage(dbFile, AttachmentStore(files, XorKeyWrapper()), UnconfinedTestDispatcher())
 
   /** Seeds the fake table; entries without an id get one (export pages by id). */
   var seeded: List<EntryEntity>
@@ -36,6 +39,7 @@ class UiFixture {
 
   fun close() {
     files.deleteRecursively()
+    dbFile.delete()
   }
 }
 
@@ -44,6 +48,7 @@ class FakeSettingsRepository : SettingsRepository {
   override val attachmentsEnabled = MutableStateFlow(false)
   override val attachmentCapBytes = MutableStateFlow(500L)
   override val captureOngoing = MutableStateFlow(false)
+  override val attachmentExcludedApps = MutableStateFlow(emptySet<String>())
   override val lockEnabled = MutableStateFlow(false)
   override val lockGraceMinutes = MutableStateFlow(0)
 
@@ -54,6 +59,10 @@ class FakeSettingsRepository : SettingsRepository {
   override fun setAttachmentCapBytes(value: Long) { attachmentCapBytes.value = value }
 
   override fun setCaptureOngoing(value: Boolean) { captureOngoing.value = value }
+
+  override fun setAttachmentExcluded(packageName: String, excluded: Boolean) {
+    attachmentExcludedApps.value = if (excluded) attachmentExcludedApps.value + packageName else attachmentExcludedApps.value - packageName
+  }
 
   override fun setLockEnabled(value: Boolean) { lockEnabled.value = value }
 

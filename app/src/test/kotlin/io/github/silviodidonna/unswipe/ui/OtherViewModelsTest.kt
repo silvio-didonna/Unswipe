@@ -111,12 +111,12 @@ class OtherViewModelsTest {
     vm.ignoreApp(deleteHistory = true)
     runCurrent()
     assertTrue(fx.dao.entries.value.isEmpty())
-    assertFalse(vm.state.value.message != null)
+    assertEquals(UiMessage.AppIgnored, vm.state.value.message)
   }
 
   @Test fun settingsReflectAndWrite() = runTest {
     val settings = FakeSettingsRepository()
-    val vm = SettingsViewModel(settings, fx.eraser, fx.exporter).also { it.state.launchIn(backgroundScope) }
+    val vm = SettingsViewModel(settings, fx.repository, fx.eraser, fx.exporter, fx.storage).also { it.state.launchIn(backgroundScope) }
     runCurrent()
     assertEquals(RetentionPeriod.Default, vm.state.value.retention)
     vm.setRetention(RetentionPeriod.Never)
@@ -131,16 +131,31 @@ class OtherViewModelsTest {
     runCurrent()
     vm.setLockGraceMinutes(5)
     runCurrent()
+    vm.setAttachmentExcluded("com.example.chat", true)
+    runCurrent()
     val s = vm.state.value
     assertEquals(RetentionPeriod.Never, s.retention)
     assertTrue(s.attachmentsEnabled && s.captureOngoing && s.lockEnabled)
     assertEquals(123L, s.attachmentCapBytes)
     assertEquals(5, s.lockGraceMinutes)
+    assertEquals(setOf("com.example.chat"), s.excludedApps)
+    vm.setAttachmentExcluded("com.example.chat", false)
+    runCurrent()
+    assertTrue(vm.state.value.excludedApps.isEmpty())
+  }
+
+  @Test fun settingsListAppsAndMeasureStorage() = runTest {
+    fx.seeded = listOf(entry("a"))
+    val vm = SettingsViewModel(FakeSettingsRepository(), fx.repository, fx.eraser, fx.exporter, fx.storage)
+      .also { it.state.launchIn(backgroundScope) }
+    runCurrent()
+    assertEquals(listOf("com.example.chat"), vm.state.value.apps.map { it.packageName })
+    assertEquals(0L, vm.state.value.storageBytes)
   }
 
   @Test fun settingsDeleteAllAndExportEverything() = runTest {
     fx.seeded = listOf(entry("a"), entry("c", pkg = "com.example.mail", label = "Mail"))
-    val vm = SettingsViewModel(FakeSettingsRepository(), fx.eraser, fx.exporter).also { it.state.launchIn(backgroundScope) }
+    val vm = SettingsViewModel(FakeSettingsRepository(), fx.repository, fx.eraser, fx.exporter, fx.storage).also { it.state.launchIn(backgroundScope) }
     runCurrent()
     vm.export(ExportFormat.Json) { ByteArrayOutputStream() }
     runCurrent()

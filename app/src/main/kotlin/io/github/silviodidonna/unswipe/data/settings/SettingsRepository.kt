@@ -15,6 +15,9 @@ interface SettingsRepository {
   val attachmentsEnabled: Flow<Boolean>
   val attachmentCapBytes: Flow<Long>
   val captureOngoing: Flow<Boolean>
+
+  /** Package names whose images are not saved (DECISIONS #19). */
+  val attachmentExcludedApps: Flow<Set<String>>
   val lockEnabled: Flow<Boolean>
 
   /** One of [CaptureSettings.LOCK_GRACE_MINUTES]. */
@@ -27,6 +30,8 @@ interface SettingsRepository {
   fun setAttachmentCapBytes(value: Long)
 
   fun setCaptureOngoing(value: Boolean)
+
+  fun setAttachmentExcluded(packageName: String, excluded: Boolean)
 
   fun setLockEnabled(value: Boolean)
 
@@ -42,6 +47,7 @@ class DefaultSettingsRepository @Inject constructor(private val settings: Captur
     val attachments: Boolean,
     val capBytes: Long,
     val ongoing: Boolean,
+    val excluded: Set<String>,
     val lock: Boolean,
     val grace: Int,
   )
@@ -49,7 +55,7 @@ class DefaultSettingsRepository @Inject constructor(private val settings: Captur
   private val state = MutableStateFlow(
     Snapshot(
       settings.retentionPeriod, settings.attachmentsEnabled, settings.attachmentCapBytes,
-      settings.captureOngoing, settings.lockEnabled, settings.lockGraceMinutes,
+      settings.captureOngoing, settings.attachmentExcludedApps, settings.lockEnabled, settings.lockGraceMinutes,
     ),
   )
 
@@ -57,6 +63,7 @@ class DefaultSettingsRepository @Inject constructor(private val settings: Captur
   override val attachmentsEnabled = state.map { it.attachments }.distinctUntilChanged()
   override val attachmentCapBytes = state.map { it.capBytes }.distinctUntilChanged()
   override val captureOngoing = state.map { it.ongoing }.distinctUntilChanged()
+  override val attachmentExcludedApps = state.map { it.excluded }.distinctUntilChanged()
   override val lockEnabled = state.map { it.lock }.distinctUntilChanged()
   override val lockGraceMinutes = state.map { it.grace }.distinctUntilChanged()
 
@@ -78,6 +85,12 @@ class DefaultSettingsRepository @Inject constructor(private val settings: Captur
   override fun setCaptureOngoing(value: Boolean) {
     settings.captureOngoing = value
     state.value = state.value.copy(ongoing = value)
+  }
+
+  override fun setAttachmentExcluded(packageName: String, excluded: Boolean) {
+    val value = if (excluded) state.value.excluded + packageName else state.value.excluded - packageName
+    settings.attachmentExcludedApps = value
+    state.value = state.value.copy(excluded = value)
   }
 
   override fun setLockEnabled(value: Boolean) {

@@ -1,6 +1,10 @@
 package io.github.silviodidonna.unswipe.ui.settings
 
+import android.text.format.Formatter
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalContext
+import io.github.silviodidonna.unswipe.ui.common.CheckboxRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +49,7 @@ import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
 import io.github.silviodidonna.unswipe.ui.common.ExportDialog
 import io.github.silviodidonna.unswipe.ui.common.MessageEffect
+import io.github.silviodidonna.unswipe.ui.common.rememberExportLauncher
 import io.github.silviodidonna.unswipe.ui.lock.LocalDeviceAuth
 import kotlinx.coroutines.launch
 
@@ -63,7 +68,15 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
   val noScreenLock = stringResource(R.string.lock_needs_screen_lock)
   var exporting by rememberSaveable { mutableStateOf(false) }
   var confirmDelete by rememberSaveable { mutableStateOf(false) }
-  ExportDialog(exporting, onDismiss = { exporting = false }, onExport = viewModel::export)
+  val startExport = rememberExportLauncher(viewModel::export)
+  ExportDialog(
+    exporting,
+    onDismiss = { exporting = false },
+    onChoose = {
+      exporting = false
+      startExport(it)
+    },
+  )
   if (confirmDelete) {
     ConfirmDialog(
       title = stringResource(R.string.delete_all_title),
@@ -86,6 +99,7 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
       onRetention = viewModel::setRetention,
       onAttachments = viewModel::setAttachmentsEnabled,
       onCap = viewModel::setAttachmentCapBytes,
+      onExcluded = viewModel::setAttachmentExcluded,
       onOngoing = viewModel::setCaptureOngoing,
       // Turning the Lock on needs a successful authentication, so nobody can enable a Lock they cannot pass.
       onLock = { on ->
@@ -110,6 +124,7 @@ fun SettingsContent(
   onRetention: (RetentionPeriod) -> Unit,
   onAttachments: (Boolean) -> Unit,
   onCap: (Long) -> Unit,
+  onExcluded: (String, Boolean) -> Unit,
   onOngoing: (Boolean) -> Unit,
   onLock: (Boolean) -> Unit,
   onGrace: (Int) -> Unit,
@@ -126,6 +141,14 @@ fun SettingsContent(
     SwitchRow(R.string.settings_attachments, state.attachmentsEnabled, onAttachments)
     if (state.attachmentsEnabled) {
       ChoiceGroup(CAP_CHOICES_MB.map { it * MB }, state.attachmentCapBytes, onCap) { stringResource(R.string.settings_cap_mb, it / MB) }
+      if (state.apps.isNotEmpty()) {
+        Header(R.string.settings_attachments_excluded)
+        state.apps.forEach { app ->
+          Box(Modifier.padding(horizontal = 16.dp)) {
+            CheckboxRow(app.packageName in state.excludedApps, app.appLabel) { onExcluded(app.packageName, it) }
+          }
+        }
+      }
     }
     ListItem(
       modifier = Modifier.clickable(onClick = onOpenIgnored),
@@ -137,6 +160,13 @@ fun SettingsContent(
       ChoiceGroup(CaptureSettings.LOCK_GRACE_MINUTES, state.lockGraceMinutes, onGrace) {
         if (it == 0) stringResource(R.string.settings_grace_immediately) else stringResource(R.string.settings_grace_minutes, it)
       }
+    }
+    state.storageBytes?.let { bytes ->
+      Header(R.string.settings_storage)
+      Text(
+        stringResource(R.string.settings_storage_used, Formatter.formatFileSize(LocalContext.current, bytes)),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+      )
     }
     Header(R.string.export_title)
     ListItem(modifier = Modifier.clickable(onClick = onExport), headlineContent = { Text(stringResource(R.string.export_all)) })

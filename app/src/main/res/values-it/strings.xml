@@ -67,6 +67,9 @@
     <string name="settings_capture_ongoing">Salva anche le notifiche in corso</string>
     <string name="settings_attachments">Salva le immagini delle notifiche</string>
     <string name="settings_cap_mb">Fino a %1$d MB di immagini</string>
+    <string name="settings_attachments_excluded">Non salvare le immagini di</string>
+    <string name="settings_storage">Spazio</string>
+    <string name="settings_storage_used">Occupato sul dispositivo: %1$s</string>
     <string name="settings_lock">Blocco</string>
     <string name="settings_lock_enable">Blocca l\'app quando va in background</string>
     <string name="settings_grace_immediately">Subito</string>

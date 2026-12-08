@@ -66,6 +66,9 @@
     <string name="settings_capture_ongoing">Also save ongoing notifications</string>
     <string name="settings_attachments">Save images of notifications</string>
     <string name="settings_cap_mb">Up to %1$d MB of images</string>
+    <string name="settings_attachments_excluded">Do not save images from</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_used">Used on this device: %1$s</string>
     <string name="settings_lock">Lock</string>
     <string name="settings_lock_enable">Lock the app when it goes to the background</string>
     <string name="settings_grace_immediately">Immediately</string>
