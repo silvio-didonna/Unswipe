@@ -57,7 +57,7 @@ class FakeEntryDao : EntryDao() {
   override fun observeEntries(packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>> =
     entries.map { list ->
       list.filter { (packageName == null || it.packageName == packageName) && (!swipedOnly || it.removalReason == RemovalReason.Swiped) }
-        .sortedByDescending { it.postTime }.take(limit)
+        .sortedWith(compareByDescending<EntryEntity> { it.postTime }.thenByDescending { it.id }).take(limit)
     }
 
   override fun observeEntry(id: Long): Flow<EntryEntity?> = entries.map { list -> list.firstOrNull { it.id == id } }

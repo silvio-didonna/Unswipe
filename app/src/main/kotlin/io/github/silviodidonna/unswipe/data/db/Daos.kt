@@ -44,7 +44,7 @@ abstract class EntryDao {
     SELECT * FROM entry
     WHERE (:packageName IS NULL OR packageName = :packageName)
       AND (:swipedOnly = 0 OR removalReason = 'Swiped')
-    ORDER BY postTime DESC LIMIT :limit
+    ORDER BY postTime DESC, id DESC LIMIT :limit
     """,
   )
   abstract fun observeEntries(packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
@@ -82,7 +82,7 @@ abstract class EntryDao {
       AND (id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH :ftsQuery)
         OR id IN (SELECT entryId FROM message
                   WHERE id IN (SELECT rowid FROM message_fts WHERE message_fts MATCH :ftsQuery)))
-    ORDER BY postTime DESC LIMIT :limit
+    ORDER BY postTime DESC, id DESC LIMIT :limit
     """,
   )
   abstract fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
