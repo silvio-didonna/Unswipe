@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew *)",
+      "Bash(android *)",
+      "Bash(adb devices)",
+      "Bash(adb logcat *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "deny": [
+      "Read(./local.properties)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/keystore.properties)",
+      "Read(**/signing.properties)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "android-cli-plugin": {
+      "source": { "source": "github", "repo": "android/android-cli-plugin" }
+    },
+    "chrisbanes-skills": {
+      "source": { "source": "github", "repo": "chrisbanes/skills" }
+    },
+    "ponytail": {
+      "source": { "source": "github", "repo": "DietrichGebert/ponytail" }
+    }
+  },
+  "enabledPlugins": {
+    "android-cli@android-cli-plugin": true,
+    "chrisbanes-skills@chrisbanes-skills": true,
+    "ponytail@ponytail": true
+  }
+}

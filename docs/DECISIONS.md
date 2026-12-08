@@ -1,0 +1,36 @@
+# Decisions
+
+Hard-to-reverse choices with real trade-offs also have an ADR in `docs/adr/`.
+Domain terms are defined in `CONTEXT.md`.
+
+| # | Topic | Decision | Status |
+|---|---|---|---|
+| 1 | App name | Unswipe. No notification app with this name found on GitHub, F-Droid or Play Store (Dec 2026). | Settled |
+| 2 | License | GPL-3.0 | Settled |
+| 3 | Dependency injection | Hilt | Settled |
+| 4 | Encryption | SQLCipher database + optional biometric **Lock** ([ADR 0001](adr/0001-sqlcipher-database.md)) | Settled |
+| 5 | minSdk | 26 | Settled |
+| 6 | Retention | Configurable 7/30/90 days or never; default 30 | Settled |
+| 7 | Package id | `io.github.silviodidonna.unswipe` (cannot change after the first release) | Settled |
+| 8 | Distribution | GitHub Releases, F-Droid and Google Play from the first release | Settled |
+| 9 | Entries | One **Entry** per distinct content of a **Notification**; identical and progress-only updates skipped | Settled |
+| 10 | Removal | Store **Removal** time and **Removal reason**; filter "swiped by me" | Settled |
+| 11 | Default ignore | Ongoing/foreground-service notifications, group summaries, Unswipe itself. System apps stored, can be ignored per app | Settled |
+| 12 | Messaging notifications | Each **Message** stored with sender and time, searchable individually | Settled |
+| 13 | Non-text content | Optional **Attachments**: large picture and chat photos when readable; **Action labels** always stored as text; no avatars, audio or files | Settled |
+| 14 | Export | Unencrypted JSON/CSV with an explicit warning; encrypted export after the MVP | Settled |
+| 15 | Lock | Off by default; locks when the app goes to background, optional 1 or 5 minute grace | Settled |
+| 16 | Work profile / multi-user | Out of scope for the MVP | Settled |
+| 17 | Attachment storage | Encrypted files in app-private storage, key in Android Keystore, referenced from the database ([ADR 0004](adr/0004-attachments-as-encrypted-files.md)) | Settled |
+| 18 | Attachment limits | Downscaled to max 1080 px; total cap 500 MB (configurable), oldest removed first; same retention as text | Settled |
+| 19 | Attachment switch | Global switch, off by default, plus per-app exclusion | Settled |
+| 20 | Signing | One upload/signing key for Play (key uploaded to Play App Signing), GitHub and F-Droid (reproducible builds) ([ADR 0003](adr/0003-one-signing-key-for-all-channels.md)) | Settled |
+| 21 | Play requirements | Privacy policy on GitHub Pages; prominent disclosure in onboarding before asking for notification access; Data safety form; 12-tester, 14-day closed test planned in phase 6 | Settled |
+| 22 | Export and attachments | Export is text only; each **Attachment** is listed but not included. ZIP export with images after the MVP | Settled |
+| 23 | Ignoring an app with history | New **Notifications** are no longer stored; existing **Entries** stay unless the user also chooses "delete its history" | Settled |
+| 24 | Retention "never" | Storage used shown in settings; no automatic cap on text; the 500 MB cap applies to **Attachments** only | Settled |
+| 25 | Notification access revoked | History stays browsable; a banner says recording is stopped, with a button to re-enable it | Settled |
+| 26 | Hidden-content notifications | Store whatever Android provides; no special handling (database encrypted, optional **Lock**) | Settled |
+
+Other constraints: no network access, least permissions ([ADR 0002](adr/0002-least-permissions-no-workmanager.md)), no proprietary
+dependencies (F-Droid), English for code, docs and commits.
