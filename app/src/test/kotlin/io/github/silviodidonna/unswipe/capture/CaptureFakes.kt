@@ -15,6 +15,9 @@ class FakeCaptureSettings(
   override var retentionPeriod: RetentionPeriod = RetentionPeriod.Default,
   override var lockEnabled: Boolean = false,
   override var lockGraceMinutes: Int = 0,
+  override var keepAliveOffered: Boolean = false,
+  override var staleHours: Int = CaptureSettings.DEFAULT_STALE_HOURS,
+  override var staleDismissedFor: Long = 0,
 ) : CaptureSettings
 
 /** Reversible stand-in for the Keystore: XOR keeps the size close to real and proves bytes are transformed. */

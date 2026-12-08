@@ -46,4 +46,25 @@ class SettingsRepositoryTest {
     assertEquals(1, store.lockGraceMinutes)
     assertEquals(1, repo.lockGraceMinutes.first())
   }
+
+  @Test fun keepAliveFieldsStartDefaultWriteThroughAndRejectInvalidHours() = runTest {
+    assertFalse(repo.keepAliveOffered.first())
+    assertEquals(12, repo.staleHours.first())
+    assertEquals(0L, repo.staleDismissedFor.first())
+    repo.setKeepAliveOffered(true)
+    repo.setStaleHours(48)
+    repo.setStaleDismissedFor(1_234)
+    assertTrue(store.keepAliveOffered && repo.keepAliveOffered.first())
+    assertEquals(48, store.staleHours)
+    assertEquals(48, repo.staleHours.first())
+    assertEquals(1_234L, store.staleDismissedFor)
+    assertEquals(1_234L, repo.staleDismissedFor.first())
+    try {
+      repo.setStaleHours(7)
+      fail()
+    } catch (_: IllegalArgumentException) {
+    }
+    assertEquals(48, store.staleHours)
+    assertEquals(48, repo.staleHours.first())
+  }
 }

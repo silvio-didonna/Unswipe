@@ -13,3 +13,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object IgnoredRoute : NavKey
 
 @Serializable data object SettingsRoute : NavKey
+
+@Serializable data object KeepAliveRoute : NavKey

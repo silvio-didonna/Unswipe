@@ -23,6 +23,14 @@ interface SettingsRepository {
   /** One of [CaptureSettings.LOCK_GRACE_MINUTES]. */
   val lockGraceMinutes: Flow<Int>
 
+  val keepAliveOffered: Flow<Boolean>
+
+  /** One of [CaptureSettings.STALE_HOURS]. */
+  val staleHours: Flow<Int>
+
+  /** Post time of the newest Entry whose stale card was dismissed; 0 = none. */
+  val staleDismissedFor: Flow<Long>
+
   fun setRetentionPeriod(value: RetentionPeriod)
 
   fun setAttachmentsEnabled(value: Boolean)
@@ -37,6 +45,13 @@ interface SettingsRepository {
 
   /** @throws IllegalArgumentException if [minutes] is not in [CaptureSettings.LOCK_GRACE_MINUTES]. */
   fun setLockGraceMinutes(minutes: Int)
+
+  fun setKeepAliveOffered(value: Boolean)
+
+  /** @throws IllegalArgumentException if [hours] is not in [CaptureSettings.STALE_HOURS]. */
+  fun setStaleHours(hours: Int)
+
+  fun setStaleDismissedFor(postTime: Long)
 }
 
 /** Only this class changes the settings while the app runs, so one in-memory snapshot stays in sync with the prefs. */
@@ -50,12 +65,16 @@ class DefaultSettingsRepository @Inject constructor(private val settings: Captur
     val excluded: Set<String>,
     val lock: Boolean,
     val grace: Int,
+    val offered: Boolean,
+    val staleHours: Int,
+    val dismissedFor: Long,
   )
 
   private val state = MutableStateFlow(
     Snapshot(
       settings.retentionPeriod, settings.attachmentsEnabled, settings.attachmentCapBytes,
       settings.captureOngoing, settings.attachmentExcludedApps, settings.lockEnabled, settings.lockGraceMinutes,
+      settings.keepAliveOffered, settings.staleHours, settings.staleDismissedFor,
     ),
   )
 
@@ -66,6 +85,9 @@ class DefaultSettingsRepository @Inject constructor(private val settings: Captur
   override val attachmentExcludedApps = state.map { it.excluded }.distinctUntilChanged()
   override val lockEnabled = state.map { it.lock }.distinctUntilChanged()
   override val lockGraceMinutes = state.map { it.grace }.distinctUntilChanged()
+  override val keepAliveOffered = state.map { it.offered }.distinctUntilChanged()
+  override val staleHours = state.map { it.staleHours }.distinctUntilChanged()
+  override val staleDismissedFor = state.map { it.dismissedFor }.distinctUntilChanged()
 
   override fun setRetentionPeriod(value: RetentionPeriod) {
     settings.retentionPeriod = value
@@ -102,5 +124,21 @@ class DefaultSettingsRepository @Inject constructor(private val settings: Captur
     require(minutes in CaptureSettings.LOCK_GRACE_MINUTES) { "Unsupported grace: $minutes" }
     settings.lockGraceMinutes = minutes
     state.value = state.value.copy(grace = minutes)
+  }
+
+  override fun setKeepAliveOffered(value: Boolean) {
+    settings.keepAliveOffered = value
+    state.value = state.value.copy(offered = value)
+  }
+
+  override fun setStaleHours(hours: Int) {
+    require(hours in CaptureSettings.STALE_HOURS) { "Unsupported stale hours: $hours" }
+    settings.staleHours = hours
+    state.value = state.value.copy(staleHours = hours)
+  }
+
+  override fun setStaleDismissedFor(postTime: Long) {
+    settings.staleDismissedFor = postTime
+    state.value = state.value.copy(dismissedFor = postTime)
   }
 }

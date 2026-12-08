@@ -7,6 +7,7 @@ import io.github.silviodidonna.unswipe.data.NotificationRepository
 import io.github.silviodidonna.unswipe.data.StorageUsage
 import io.github.silviodidonna.unswipe.data.attachments.DataEraser
 import io.github.silviodidonna.unswipe.data.db.AppSummary
+import io.github.silviodidonna.unswipe.data.capture.CaptureSettings
 import io.github.silviodidonna.unswipe.data.export.EntryExporter
 import io.github.silviodidonna.unswipe.data.export.ExportFormat
 import io.github.silviodidonna.unswipe.data.retention.RetentionPeriod
@@ -29,6 +30,7 @@ data class SettingsUiState(
   val captureOngoing: Boolean = false,
   val lockEnabled: Boolean = false,
   val lockGraceMinutes: Int = 0,
+  val staleHours: Int = CaptureSettings.DEFAULT_STALE_HOURS,
   val apps: List<AppSummary> = emptyList(),
   val excludedApps: Set<String> = emptySet(),
   /** Null until measured. */
@@ -55,10 +57,10 @@ class SettingsViewModel @Inject constructor(
     viewModelScope.launch { storageBytes.value = storageUsage.bytes() }
   }
 
-  private data class More(val grace: Int, val excluded: Set<String>, val apps: List<AppSummary>, val storage: Long?)
+  private data class More(val grace: Int, val staleHours: Int, val excluded: Set<String>, val apps: List<AppSummary>, val storage: Long?)
 
   private val more = combine(
-    settings.lockGraceMinutes, settings.attachmentExcludedApps, repository.observeAppSummaries(), storageBytes, ::More,
+    settings.lockGraceMinutes, settings.staleHours, settings.attachmentExcludedApps, repository.observeAppSummaries(), storageBytes, ::More,
   )
 
   private val choices = combine(
@@ -70,7 +72,7 @@ class SettingsViewModel @Inject constructor(
   ) { retention, attachments, cap, ongoing, lock -> SettingsUiState(retention, attachments, cap, ongoing, lock) }
 
   val state: StateFlow<SettingsUiState> = combine(choices, more, message) { s, m, msg ->
-    s.copy(lockGraceMinutes = m.grace, apps = m.apps, excludedApps = m.excluded, storageBytes = m.storage, message = msg)
+    s.copy(lockGraceMinutes = m.grace, staleHours = m.staleHours, apps = m.apps, excludedApps = m.excluded, storageBytes = m.storage, message = msg)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
   fun setRetention(value: RetentionPeriod) = settings.setRetentionPeriod(value)
@@ -86,6 +88,8 @@ class SettingsViewModel @Inject constructor(
   fun setLockEnabled(value: Boolean) = settings.setLockEnabled(value)
 
   fun setLockGraceMinutes(value: Int) = settings.setLockGraceMinutes(value)
+
+  fun setStaleHours(value: Int) = settings.setStaleHours(value)
 
   fun deleteAll() {
     viewModelScope.launch {

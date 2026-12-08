@@ -104,4 +104,30 @@
     <string name="onboarding_footer">Needs notification access so you can read a notification again after you swipe it away. Turn it off any time in Settings under Notification access; your saved history stays in the app.</string>
     <string name="settings_cap_short_mb">%1$d MB</string>
     <string name="settings_cap_short_gb">%1$d GB</string>
+    <string name="keepalive_title">Keep recording on</string>
+    <string name="keepalive_intro">Some phones close apps in the background to save battery. This can stop Unswipe from saving notifications. These steps help prevent it.</string>
+    <string name="keepalive_step_battery">1. Battery</string>
+    <string name="keepalive_battery_text">Allow Unswipe to run without battery restrictions.</string>
+    <string name="keepalive_battery_button">Open battery settings</string>
+    <string name="keepalive_step_brand">2. Your phone brand</string>
+    <string name="keepalive_brand_huawei">Huawei and Honor: open Settings, Battery, App launch. Find Unswipe, turn off automatic management, then allow Auto-launch, Secondary launch and Run in background.</string>
+    <string name="keepalive_brand_xiaomi">Xiaomi, Redmi and POCO: open Settings, Apps, Manage apps, Unswipe. Turn on Autostart, then set Battery saver to No restrictions.</string>
+    <string name="keepalive_brand_oppo">Oppo, Realme and OnePlus: open Settings, Apps, Unswipe. Allow Auto-launch and Background activity, and set battery usage to Unrestricted.</string>
+    <string name="keepalive_brand_samsung">Samsung: open Settings, Battery, Background usage limits. Make sure Unswipe is not in the sleeping apps lists, then set its battery usage to Unrestricted.</string>
+    <string name="keepalive_brand_vivo">Vivo and iQOO: open Settings, Battery, Background power consumption. Set Unswipe to allow high consumption, and allow Autostart for it.</string>
+    <string name="keepalive_brand_other">Open the battery or app settings of your phone. Allow Unswipe to start automatically and to run in the background, and set its battery usage to Unrestricted. Names differ between brands.</string>
+    <string name="keepalive_brand_button">Open settings</string>
+    <string name="keepalive_step_recents">3. Lock in recents</string>
+    <string name="keepalive_recents_text">Open the recent apps screen and find Unswipe. Use its menu or icon and choose Lock or Keep open; on some phones you tap a lock icon or pull the card down. A locked app is not closed by Clear all.</string>
+    <string name="keepalive_offer_text">Some phones stop apps in the background. A few steps keep Unswipe recording.</string>
+    <string name="keepalive_stale_text">No new notification has been saved for a while. Your phone may have stopped Unswipe.</string>
+    <string name="keepalive_show">Show me</string>
+    <string name="keepalive_fix">Fix</string>
+    <string name="keepalive_dismiss">Dismiss</string>
+    <string name="settings_keepalive_open">Steps to keep recording on</string>
+    <string name="settings_stale_title">Warn when nothing is saved for</string>
+    <plurals name="settings_stale_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
 </resources>
