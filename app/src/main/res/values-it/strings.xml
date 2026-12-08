@@ -1,0 +1,91 @@
+<resources>
+    <string name="app_name">Unswipe</string>
+    <string name="onboarding_title">Conserva la cronologia delle notifiche</string>
+    <string name="onboarding_disclosure">Unswipe ha bisogno dell\'accesso alle notifiche per registrare quelle che riceve questo telefono, così puoi rileggerne una anche dopo averla rimossa.\n\nCosa legge: nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.\n\nDove va: da nessuna parte. Tutto resta cifrato su questo dispositivo. Unswipe non ha accesso alla rete e non condivide nulla.\n\nPuoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche. La cronologia salvata resta nell\'app.</string>
+    <string name="onboarding_continue">Vai alle Impostazioni</string>
+    <string name="recording_stopped">La registrazione è ferma. Le nuove notifiche non vengono salvate.</string>
+    <string name="recording_turn_on">Attiva</string>
+
+    <string name="back">Indietro</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="more_options">Altre opzioni</string>
+    <string name="settings">Impostazioni</string>
+    <string name="by_app">Per app</string>
+    <string name="search">Cerca nelle notifiche</string>
+    <string name="clear_search">Cancella ricerca</string>
+    <string name="filter_swiped">Rimosse da me</string>
+    <string name="filter_app">App</string>
+    <string name="filter_all_apps">Tutte le app</string>
+    <string name="timeline_empty">Nessuna notifica salvata.</string>
+    <string name="search_empty">Nessuna notifica corrisponde.</string>
+    <plurals name="entry_count">
+        <item quantity="one">%d notifica</item>
+        <item quantity="many">%d di notifiche</item>
+        <item quantity="other">%d notifiche</item>
+    </plurals>
+
+    <string name="export_app">Esporta questa app</string>
+    <string name="ignore_app">Ignora questa app</string>
+    <string name="delete_app_history">Elimina la cronologia di questa app</string>
+    <string name="delete_app_title">Eliminare tutto di %1$s?</string>
+    <string name="delete_app_text">Tutte le notifiche salvate di questa app vengono eliminate da questo dispositivo. L\'operazione non si può annullare.</string>
+    <string name="delete_app_cd">Elimina tutte le notifiche di %1$s</string>
+    <string name="ignore_title">Ignorare %1$s?</string>
+    <string name="ignore_text">Le nuove notifiche di questa app non verranno più salvate. Quelle esistenti restano, a meno che tu non le elimini.</string>
+    <string name="ignore_confirm">Ignora</string>
+    <string name="ignore_delete_history">Elimina anche la cronologia</string>
+    <string name="app_ignored">App ignorata</string>
+
+    <string name="delete_entry_title">Elimina notifica</string>
+    <string name="delete_entry_text">Questa notifica e le sue immagini vengono eliminate da questo dispositivo. L\'operazione non si può annullare.</string>
+    <string name="detail_posted">Ricevuta %1$s</string>
+    <string name="detail_messages">Messaggi</string>
+    <string name="detail_unknown_sender">Mittente sconosciuto</string>
+    <string name="detail_actions">Pulsanti</string>
+    <string name="detail_attachments">Immagini</string>
+    <string name="detail_not_removed">Non ancora rimossa al momento del salvataggio</string>
+    <string name="detail_removed">Rimossa %1$s: %2$s</string>
+    <string name="reason_swiped">rimossa da te</string>
+    <string name="reason_cancelled">annullata dall\'app</string>
+    <string name="reason_cleared">rimossa con Cancella tutto</string>
+    <string name="reason_unknown">motivo sconosciuto</string>
+    <string name="attachment_description">Immagine %1$d di questa notifica</string>
+    <string name="attachment_unavailable">Immagine non disponibile</string>
+    <string name="open_app">Apri %1$s</string>
+
+    <string name="ignored_apps">App ignorate</string>
+    <string name="ignored_empty">Nessuna app ignorata.</string>
+    <string name="unignore">Smetti di ignorare</string>
+
+    <string name="settings_retention">Conserva la cronologia per</string>
+    <string name="retention_7">7 giorni</string>
+    <string name="retention_30">30 giorni</string>
+    <string name="retention_90">90 giorni</string>
+    <string name="retention_never">Non eliminare mai</string>
+    <string name="settings_capture">Registrazione</string>
+    <string name="settings_capture_ongoing">Salva anche le notifiche in corso</string>
+    <string name="settings_attachments">Salva le immagini delle notifiche</string>
+    <string name="settings_cap_mb">Fino a %1$d MB di immagini</string>
+    <string name="settings_lock">Blocco</string>
+    <string name="settings_lock_enable">Blocca l\'app quando va in background</string>
+    <string name="settings_grace_immediately">Subito</string>
+    <string name="settings_grace_minutes">Dopo %1$d min</string>
+    <string name="settings_danger">Zona pericolosa</string>
+    <string name="delete_all">Elimina tutti i dati</string>
+    <string name="delete_all_title">Eliminare tutto?</string>
+    <string name="delete_all_text">Tutte le notifiche e le immagini salvate vengono eliminate da questo dispositivo. L\'operazione non si può annullare.</string>
+    <string name="data_deleted">Tutti i dati eliminati</string>
+
+    <string name="export_title">Esporta</string>
+    <string name="export_all">Esporta tutte le notifiche</string>
+    <string name="export_warning">Il file esportato NON è cifrato. Qualsiasi app in grado di aprirlo può leggere le tue notifiche. Le immagini non sono incluse.</string>
+    <string name="export_json">JSON</string>
+    <string name="export_csv">CSV</string>
+    <string name="export_failed">Esportazione non riuscita</string>
+    <plurals name="export_done">
+        <item quantity="one">Esportata %d notifica</item>
+        <item quantity="many">Esportate %d di notifiche</item>
+        <item quantity="other">Esportate %d notifiche</item>
+    </plurals>
+</resources>
