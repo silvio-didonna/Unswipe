@@ -86,4 +86,9 @@
         <item quantity="one">Exported %d notification</item>
         <item quantity="other">Exported %d notifications</item>
     </plurals>
+
+    <string name="lock_prompt_title">Unlock Unswipe</string>
+    <string name="lock_locked">Unswipe is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_needs_screen_lock">Set a screen lock or fingerprint in the system settings first, then turn the Lock on.</string>
 </resources>

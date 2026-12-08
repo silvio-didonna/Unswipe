@@ -23,6 +23,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,8 @@ import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
 import io.github.silviodidonna.unswipe.ui.common.ExportDialog
 import io.github.silviodidonna.unswipe.ui.common.MessageEffect
+import io.github.silviodidonna.unswipe.ui.lock.LocalDeviceAuth
+import kotlinx.coroutines.launch
 
 private val CAP_CHOICES_MB = listOf(100L, 250L, 500L, 1024L)
 private const val MB = 1024L * 1024
@@ -55,6 +58,9 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val snackbar = remember { SnackbarHostState() }
   MessageEffect(state.message, snackbar, viewModel::messageShown)
+  val auth = LocalDeviceAuth.current
+  val scope = rememberCoroutineScope()
+  val noScreenLock = stringResource(R.string.lock_needs_screen_lock)
   var exporting by rememberSaveable { mutableStateOf(false) }
   var confirmDelete by rememberSaveable { mutableStateOf(false) }
   ExportDialog(exporting, onDismiss = { exporting = false }, onExport = viewModel::export)
@@ -81,7 +87,15 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
       onAttachments = viewModel::setAttachmentsEnabled,
       onCap = viewModel::setAttachmentCapBytes,
       onOngoing = viewModel::setCaptureOngoing,
-      onLock = viewModel::setLockEnabled,
+      // Turning the Lock on needs a successful authentication, so nobody can enable a Lock they cannot pass.
+      onLock = { on ->
+        when {
+          !on -> viewModel.setLockEnabled(false)
+          auth == null -> Unit
+          !auth.canEnforce() -> scope.launch { snackbar.showSnackbar(noScreenLock) }
+          else -> auth.authenticate { viewModel.setLockEnabled(true) }
+        }
+      },
       onGrace = viewModel::setLockGraceMinutes,
       onOpenIgnored = onOpenIgnored,
       onExport = { exporting = true },

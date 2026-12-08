@@ -15,6 +15,7 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 navigation3 = "1.2.2"
 androidxHilt = "1.4.0"
+androidxBiometric = "1.4.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -34,6 +35,8 @@ androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", vers
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidxLifecycle" }
 # hiltViewModel() with an assisted factory, to pass the navigation key to a ViewModel.
 androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }
+# Optional Lock (ADR 0001, DECISIONS #15): official AndroidX BiometricPrompt, no Play Services, F-Droid compatible.
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidxBiometric" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 

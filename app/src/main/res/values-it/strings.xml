@@ -88,4 +88,9 @@
         <item quantity="many">Esportate %d di notifiche</item>
         <item quantity="other">Esportate %d notifiche</item>
     </plurals>
+
+    <string name="lock_prompt_title">Sblocca Unswipe</string>
+    <string name="lock_locked">Unswipe è bloccata</string>
+    <string name="lock_unlock">Sblocca</string>
+    <string name="lock_needs_screen_lock">Imposta prima un blocco schermo o un\'impronta nelle impostazioni di sistema, poi attiva il Blocco.</string>
 </resources>
