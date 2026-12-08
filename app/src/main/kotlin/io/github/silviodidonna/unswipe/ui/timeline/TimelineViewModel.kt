@@ -18,6 +18,8 @@ import io.github.silviodidonna.unswipe.ui.common.groupByDay
 import io.github.silviodidonna.unswipe.ui.nav.TimelineRoute
 import java.io.OutputStream
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -31,7 +33,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class TimelineUiState(
   val query: String = "",
@@ -79,14 +83,18 @@ class TimelineViewModel @AssistedInject constructor(
   ) { q, swiped, pkg, max -> Params(q, swiped, pkg, max) }
     .flatMapLatest { repository.search(it.query, it.packageName, it.swipedOnly, it.limit) }
 
+  /** Grouping runs here; tests swap in a test dispatcher. */
+  internal var groupingDispatcher: CoroutineDispatcher = Dispatchers.Default
+
   val state: StateFlow<TimelineUiState> = combine(
     combine(query, swipedOnly, packageName) { q, s, p -> Triple(q, s, p) },
     entries,
     repository.observeAppSummaries(),
     combine(limit, message) { l, m -> l to m },
   ) { (q, swiped, pkg), list, apps, (max, msg) ->
-    TimelineUiState(q, swiped, pkg, apps, groupByDay(list, ZoneId.systemDefault()), list.size >= max, msg)
-  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packageName = route.packageName))
+    TimelineUiState(q, swiped, pkg, apps, emptyList(), list.size >= max, msg) to list
+  }.map { (s, list) -> s.copy(items = withContext(groupingDispatcher) { groupByDay(list, ZoneId.systemDefault()) }) }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packageName = route.packageName))
 
   fun onQueryChange(value: String) {
     if (value == query.value) return // the field re-reports its initial text on every entry

@@ -38,7 +38,7 @@ class TimelineViewModelTest {
     fx.close()
   }
 
-  private fun vm(pkg: String? = null) = TimelineViewModel(TimelineRoute(pkg), fx.repository, fx.eraser, fx.exporter)
+  private fun vm(pkg: String? = null) = TimelineViewModel(TimelineRoute(pkg), fx.repository, fx.eraser, fx.exporter).also { it.groupingDispatcher = UnconfinedTestDispatcher() }
 
   private fun TimelineViewModel.rows() = state.value.items.filterIsInstance<TimelineItem.Row>().map { it.entry.notificationKey }
 
