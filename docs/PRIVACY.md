@@ -1,8 +1,8 @@
 # Unswipe privacy policy
 
 Last updated: Unreleased (version 0.1.0). Applies to the Unswipe app
-(`io.github.silviodidonna.unswipe`), distributed on GitHub, F-Droid and Google
-Play.
+(`io.github.silviodidonna.unswipe`), distributed on GitHub and F-Droid (Google Play
+may follow later).
 
 **Short version:** Unswipe saves your notifications on your phone, encrypted,
 and sends them nowhere. It has no network permission, no analytics, no ads and

@@ -49,10 +49,9 @@ reviewer asks.
 ## Mapping to the play-policy-insights findings
 
 The project skill `.claude/skills/play-policy-insights` defines three audit
-goals. Its scripted audit was not run for this document (the Skill tool could
-not load it, and manual auditing is not its fallback), so run it before
-submitting: `python3 .claude/skills/play-policy-insights/scripts/orchestrator.py init app`.
-The table below is a manual read of the same areas and is not that report.
+goals. It runs with `python3 scripts/orchestrator.py init app` (from the skill
+directory, without `-I`); its result is in [../audits/play-policy.md](../audits/play-policy.md).
+The table below is a manual read of the same areas.
 
 | Domain | Manual finding |
 |---|---|
@@ -66,24 +65,21 @@ appear in the timeline.
 
 ## Open issues
 
-Gaps between the code and what Play or the privacy policy expect. None is
-fixed here, because `app/` belongs to other work.
+Gaps between the code and what Play or the privacy policy expect.
 
-1. **No in-app privacy policy link.** Play expects a privacy policy link in the
-   store listing and inside the app. The app has no link and no `INTERNET`
-   permission; opening the browser with an `ACTION_VIEW` intent would not need
-   one. Suggested: a "Privacy policy" row in Settings.
-2. **Disclosure has no decline option.** `OnboardingScreen` shows only
-   "Continue to Settings". Play's prominent disclosure policy asks for
-   an affirmative consent action; leaving the screen is the only way to decline.
-   Consider a "Not now" button. The text also omits retention (30 days by
-   default) and the option to export.
-3. **Disclosure does not link the privacy policy.** Play expects the
-   disclosure to appear in-app, apart from the policy, so this is not a
-   violation, but a link would help (see issue 1).
-4. **`FLAG_SECURE` is set whenever the Lock is on**, not only while locked as
-   `docs/SPEC.md` says (`MainActivity` collects `lock.secure`). The privacy
-   policy and store text describe the code's behavior. It also blocks screenshots while the Lock is on.
+1. **Fixed: in-app privacy policy link.** "Read the privacy policy" in Settings
+   and a "Privacy policy" button on the disclosure screen open
+   `PRIVACY_POLICY_URL` with `ACTION_VIEW` (no `INTERNET`, no `<queries>`
+   entry needed); a missing browser shows a message instead of crashing.
+2. **Fixed: disclosure decline option and content.** `OnboardingScreen` has
+   "Not now" (access stays off, the app stays usable and shows the stopped
+   banner, DECISIONS #25) and states retention (30 days by default,
+   configurable) and that export is unencrypted and user-initiated.
+3. **Fixed: disclosure links the privacy policy** (see 1).
+4. **`FLAG_SECURE` is set whenever the Lock is on**, by design: the recents
+   thumbnail is taken as the app goes to the background, before it locks, so
+   the flag cannot wait for the locked state. `docs/SPEC.md` and the privacy
+   policy now say so. It also blocks screenshots while the Lock is on.
 5. **Settings and excluded-app list are not encrypted.** SharedPreferences
    (`capture`) holds the settings and the package names excluded from image
    saving. They are excluded from backup. The ignored-app list is in the

@@ -1,6 +1,7 @@
 # Releasing
 
-All channels (GitHub, F-Droid, Google Play) ship APKs signed with the same
+The first release goes to GitHub Releases and F-Droid only (Google Play is
+deferred, see "Later: Google Play"). All channels ship APKs signed with the same
 developer key ([ADR 0003](adr/0003-one-signing-key-for-all-channels.md)). The key
 is never committed and never created by CI or by an agent.
 
@@ -17,7 +18,7 @@ keytool -genkeypair -v -keystore unswipe-release.jks -alias unswipe \
   -dname "CN=Unswipe"
 ```
 
-`-validity 10000` is about 27 years (Play requires the key to be valid past 2033).
+`-validity 10000` is about 27 years (Play, if added later, requires the key to be valid past 2033).
 Pick strong store and key passwords. Keep the file outside the repository (or rely
 on the git-ignored `*.jks`).
 
@@ -31,7 +32,15 @@ Print the fingerprint and note it down (F-Droid and developer verification need 
 keytool -list -v -keystore unswipe-release.jks -alias unswipe | grep SHA256
 ```
 
-## Upload the key to Play App Signing
+## Later: Google Play
+
+Not used for now (registration fee). Everything below up to "Build the signed
+release" applies only if Play is added; the same key is reused (ADR 0003).
+
+Google plans developer verification for sideloaded apps from 2027. Whether it
+will be free is not yet known: to be checked.
+
+### Upload the key to Play App Signing
 
 Per ADR 0003 Play re-signs with our own key, not a Google-generated one. In Play
 Console, when you create the app, choose "Export and upload a key from a Java keystore" and
@@ -63,7 +72,7 @@ or export `UNSWIPE_KEYSTORE_FILE`, `UNSWIPE_KEYSTORE_PASSWORD`,
 
 ```sh
 ./gradlew clean :app:assembleRelease    # app/build/outputs/apk/release/app-release.apk
-./gradlew :app:bundleRelease            # AAB for Play
+# Later, for Play only: ./gradlew :app:bundleRelease (AAB)
 ```
 
 With nothing configured the build still works and produces
@@ -84,3 +93,25 @@ permissions: `scripts/check-release-manifest.sh`.
 Dependency metadata is excluded from the APK and AAB and the build embeds no
 timestamp or VCS data. Compare two clean builds with
 `./gradlew clean :app:assembleRelease` and `sha256sum` on the unsigned APK.
+
+### Known limitation: R8 output is not bit-reproducible
+
+Two clean `assembleRelease` builds from the same commit give identical
+resources, `classes` jars, KSP/Hilt output and `minifyReleaseWithR8` inputs, but
+`classes.dex`, `assets/dexopt/baseline.prof` and the mapping `pg_map_id` differ
+in some runs (R8 9.5.29). The same happens with `:app:minifyReleaseWithR8 --rerun`
+on unchanged inputs: several distinct outputs were seen in about 8 runs, so the
+nondeterminism is inside R8 (class and member naming order, plus one
+`residualsignature` type), not in Hilt, KSP, Kotlin, Compose or the ASM transform.
+`-XX:ActiveProcessorCount=1` and `proguard-android.txt` (no `-dontoptimize`
+effect) did not make it stable; `-dontobfuscate` was not tried (it would only
+hide naming, and costs size).
+
+Also, `META-INF/version-control-info.textproto` embeds the git commit hash, so
+the APK differs per commit by design.
+
+F-Droid implication: F-Droid cannot byte-match its build against our signed APK,
+so the "Reproducible Builds" path (publishing our signature) will fail. Use the
+normal path: F-Droid builds and signs with its own key. That conflicts with
+[ADR 0003](adr/0003-one-signing-key-for-all-channels.md) (one key for all
+channels), so it needs a decision from the owner. Re-test with newer AGP/R8.

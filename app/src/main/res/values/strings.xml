@@ -1,8 +1,12 @@
 <resources>
     <string name="app_name">Unswipe</string>
     <string name="onboarding_title">Keep your notification history</string>
-    <string name="onboarding_disclosure">Unswipe needs notification access to record the notifications this phone receives, so you can read one again after you swipe it away.\n\nWhat it reads: the app name, title, text, message lines, button labels and, only if you turn it on, images of each notification.\n\nWhere it goes: nowhere. Everything stays encrypted on this device. Unswipe has no network access and shares nothing.\n\nYou can turn this off at any time in Settings under Notification access. Your saved history stays in the app.</string>
+    <string name="onboarding_disclosure">Unswipe needs notification access to record the notifications this phone receives, so you can read one again after you swipe it away.\n\nWhat it reads: the app name, title, text, message lines, button labels and, only if you turn it on, images of each notification.\n\nWhere it goes: nowhere. Everything stays encrypted on this device. Unswipe has no network access and shares nothing.\n\nHow long: 30 days by default; you can change it in Settings or keep everything.\n\nExport: only when you ask for it. An exported file is not encrypted, and you choose where it goes.\n\nYou can turn this off at any time in Settings under Notification access. Your saved history stays in the app.</string>
     <string name="onboarding_continue">Continue to Settings</string>
+    <string name="onboarding_decline">Not now</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_open">Read the privacy policy</string>
+    <string name="privacy_policy_unavailable">No app found to open the privacy policy</string>
     <string name="recording_stopped">Recording is stopped. New notifications are not being saved.</string>
     <string name="recording_turn_on">Turn on</string>
 

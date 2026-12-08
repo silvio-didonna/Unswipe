@@ -3,6 +3,7 @@ package io.github.silviodidonna.unswipe
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -32,6 +33,7 @@ import io.github.silviodidonna.unswipe.ui.lock.LocalDeviceAuth
 import io.github.silviodidonna.unswipe.ui.lock.LockGate
 import io.github.silviodidonna.unswipe.ui.lock.LockViewModel
 import io.github.silviodidonna.unswipe.ui.nav.AppNavigation
+import io.github.silviodidonna.unswipe.ui.common.openPrivacyPolicy
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
@@ -75,6 +77,9 @@ class MainActivity : FragmentActivity() {
                   recording.onboardingContinued()
                   openAccessSettings()
                 },
+                // Declining leaves access off: the app stays usable and the stopped banner offers to turn it on (DECISIONS #25).
+                onDecline = recording::onboardingContinued,
+                onPrivacyPolicy = ::openPrivacyPolicyOrToast,
               )
             } else {
               Column {
@@ -114,6 +119,10 @@ class MainActivity : FragmentActivity() {
 
   private fun unlock() {
     if (auth.canEnforce()) auth.authenticate() else lock.unlock()
+  }
+
+  private fun openPrivacyPolicyOrToast() {
+    if (!openPrivacyPolicy()) Toast.makeText(this, R.string.privacy_policy_unavailable, Toast.LENGTH_LONG).show()
   }
 
   private fun openAccessSettings() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))

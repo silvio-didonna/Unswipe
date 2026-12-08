@@ -17,8 +17,8 @@ Everything stays on your device. The app has no network access, no analytics
 and no proprietary dependencies, so it can be built and published on F-Droid.
 
 ## Install
-Planned channels, all signed with the same key: GitHub Releases, F-Droid and
-Google Play. None is published yet.
+Planned channels, all signed with the same key: GitHub Releases and F-Droid.
+Google Play may follow later. None is published yet.
 
 ## Building
 Requirements: JDK 17+, Android SDK. Once the project is scaffolded:

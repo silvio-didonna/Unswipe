@@ -95,11 +95,13 @@ class DetailSettingsDialogsTest {
     onGrace: (Int) -> Unit = {},
     onDeleteAll: () -> Unit = {},
     onExport: () -> Unit = {},
+    onPrivacyPolicy: () -> Unit = {},
   ) = rule.setContent {
     TestTheme {
       SettingsContent(
         state = state, onRetention = onRetention, onAttachments = onAttachments, onCap = {}, onExcluded = { _, _ -> },
         onOngoing = {}, onLock = onLock, onGrace = onGrace, onOpenIgnored = {}, onExport = onExport, onDeleteAll = onDeleteAll,
+        onPrivacyPolicy = onPrivacyPolicy,
       )
     }
   }
@@ -186,11 +188,35 @@ class DetailSettingsDialogsTest {
 
   @Test fun onboardingDisclosureComesBeforeContinue() {
     var next = false
-    rule.setContent { TestTheme { OnboardingScreen(onContinue = { next = true }) } }
+    rule.setContent { TestTheme { OnboardingScreen(onContinue = { next = true }, onDecline = {}, onPrivacyPolicy = {}) } }
     rule.onNodeWithText(str(R.string.onboarding_title)).assertExists()
     rule.onNodeWithText(str(R.string.onboarding_disclosure)).assertExists()
     rule.onNodeWithText(str(R.string.onboarding_continue)).performScrollTo().performClick()
     assertEquals(true, next)
+  }
+
+  @Test fun onboardingDisclosureStatesRetentionAndUnencryptedExport() {
+    val text = str(R.string.onboarding_disclosure)
+    assertTrue("30 days" in text && "not encrypted" in text)
+  }
+
+  @Test fun onboardingDeclineAndPolicyAreOfferedWithoutContinuing() {
+    var continued = false
+    var declined = false
+    var policy = false
+    rule.setContent {
+      TestTheme { OnboardingScreen(onContinue = { continued = true }, onDecline = { declined = true }, onPrivacyPolicy = { policy = true }) }
+    }
+    rule.onNodeWithText(str(R.string.onboarding_decline)).performScrollTo().performClick()
+    rule.onNodeWithText(str(R.string.privacy_policy)).performScrollTo().performClick()
+    assertEquals(listOf(false, true, true), listOf(continued, declined, policy))
+  }
+
+  @Test fun settingsOpenPrivacyPolicy() {
+    var opened = false
+    settings(SettingsUiState(), onPrivacyPolicy = { opened = true })
+    rule.onNodeWithText(str(R.string.privacy_policy_open)).performScrollTo().performClick()
+    assertEquals(true, opened)
   }
 
   @Test fun recordingStoppedBannerTurnsRecordingOn() {

@@ -14,9 +14,9 @@ Date: 2026-12-08. Skill: `.claude/skills/play-policy-insights`, Mode B (no sub-a
 - The `permissions_and_apis` and `user_account` goals were not activated (no restricted permission, no accounts).
 
 ## Findings, ranked
-1. Medium: disclosure screen has only "Continue to Settings", no decline action, and omits retention and export
+1. Medium (fixed): disclosure screen had only "Continue to Settings", no decline action, and omitted retention and export
    (`ui/recording/RecordingScreens.kt` `OnboardingScreen`; `res/values/strings.xml` `onboarding_disclosure`).
-2. Medium: no privacy policy link inside the app (no `ACTION_VIEW`, no URL anywhere in `app/src/main`).
+2. Medium (fixed): no privacy policy link inside the app (no `ACTION_VIEW`, no URL anywhere in `app/src/main`).
    Play expects one in the listing and the app.
 3. Low: privacy policy URL and developer contact email not yet set in the Console (docs, not code).
 4. Info: no network code or `INTERNET`, so "No data collected / shared" is consistent with the code.
