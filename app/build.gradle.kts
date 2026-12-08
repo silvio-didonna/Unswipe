@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -6,6 +8,18 @@ plugins {
   alias(libs.plugins.hilt)
   alias(libs.plugins.roborazzi)
 }
+
+// Single source of truth for the version; versionCode = major*10000 + minor*100 + patch (deterministic).
+val appVersion: String = providers.gradleProperty("unswipe.versionName").get()
+val appVersionCode: Int = appVersion.split(".").map { it.toInt() }.let { (ma, mi, pa) -> ma * 10000 + mi * 100 + pa }
+
+// Release signing from env vars or a git-ignored keystore.properties; absent means an unsigned release APK.
+val keystoreProps = Properties().apply {
+  rootProject.file("keystore.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+fun signingValue(envName: String, propName: String): String? =
+  System.getenv(envName)?.takeIf { it.isNotBlank() } ?: keystoreProps.getProperty(propName)
+val releaseKeystore = signingValue("UNSWIPE_KEYSTORE_FILE", "storeFile")
 
 android {
   namespace = "io.github.silviodidonna.unswipe"
@@ -16,9 +30,33 @@ android {
     applicationId = "io.github.silviodidonna.unswipe"
     minSdk = 26
     targetSdk = 37
-    versionCode = 1
-    versionName = "0.1.0"
+    versionCode = appVersionCode
+    versionName = appVersion
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+  // Reproducible builds: no dependency metadata blob (it is signed into the APK/AAB), no VCS info.
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
+  }
+  signingConfigs {
+    if (releaseKeystore != null) {
+      create("release") {
+        storeFile = rootProject.file(releaseKeystore)
+        storePassword = signingValue("UNSWIPE_KEYSTORE_PASSWORD", "storePassword")
+        keyAlias = signingValue("UNSWIPE_KEY_ALIAS", "keyAlias")
+        keyPassword = signingValue("UNSWIPE_KEY_PASSWORD", "keyPassword")
+      }
+    }
+  }
+  buildTypes {
+    release {
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // Never the debug key: without a keystore the APK stays unsigned (F-Droid and CI sign or build it themselves).
+      signingConfig = signingConfigs.findByName("release")
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
