@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -63,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -292,41 +296,45 @@ private fun EntryList(
   val listState = rememberLazyListState()
   val loadMore by rememberUpdatedState(onLoadMore)
   val more by rememberUpdatedState(state.hasMore)
-  val size by rememberUpdatedState(state.items.size + LEADING_ITEMS)
+  val size by rememberUpdatedState(state.items.size)
   LaunchedEffect(listState) {
     snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
       .collect { if (more && it >= size - LOAD_MORE_THRESHOLD) loadMore() }
   }
   val context = LocalContext.current
   val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-  // The search field and filters are list items, so they scroll under the collapsing bar like the rows. The insets go to
-  // contentPadding; imePadding then only adds what the navigation bar does not already cover.
-  LazyColumn(
-    state = listState,
-    modifier = Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding(),
-    contentPadding = padding,
-  ) {
-    item(key = "search", contentType = "search") { SearchField(state.query, onQueryChange) }
-    item(key = "filters", contentType = "filters") { FilterRow(state, onSwipedOnlyChange, onAppFilter, appPicker) }
-    if (state.items.isEmpty()) {
-      item(key = "empty", contentType = "empty") {
-        val searching = state.query.isNotBlank()
-        EmptyState(
-          text = stringResource(if (searching) R.string.search_empty else R.string.timeline_empty),
-          icon = if (searching) Icons.Filled.Search else Icons.Filled.Notifications,
-          modifier = Modifier.fillParentMaxHeight(0.6f),
-        )
+  // The search field and filters are pinned above the list, so scrolling never disposes them (focus, IME and query survive).
+  // Top and side insets pad the column; the bottom inset is list content padding so rows scroll under the navigation bar.
+  val direction = LocalLayoutDirection.current
+  val sides = PaddingValues(top = padding.calculateTopPadding(), start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction))
+  Column(Modifier.fillMaxSize().padding(sides).consumeWindowInsets(padding).imePadding()) {
+    SearchField(state.query, onQueryChange)
+    FilterRow(state, onSwipedOnlyChange, onAppFilter, appPicker)
+    LazyColumn(
+      state = listState,
+      modifier = Modifier.weight(1f).fillMaxWidth(),
+      contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+    ) {
+      if (state.items.isEmpty()) {
+        item(key = "empty", contentType = "empty") {
+          val searching = state.query.isNotBlank()
+          EmptyState(
+            text = stringResource(if (searching) R.string.search_empty else R.string.timeline_empty),
+            icon = if (searching) Icons.Filled.Search else Icons.Filled.Notifications,
+            modifier = Modifier.fillParentMaxHeight(0.6f),
+          )
+        }
       }
-    }
-    items(state.items, key = { it.key }, contentType = { it::class }) { item ->
-      when (item) {
-        is TimelineItem.Header -> Text(
-          DateUtils.formatDateTime(context, item.millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
-        )
-        is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), onOpenEntry)
+      items(state.items, key = { it.key }, contentType = { it::class }) { item ->
+        when (item) {
+          is TimelineItem.Header -> Text(
+            DateUtils.formatDateTime(context, item.millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+          )
+          is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), onOpenEntry)
+        }
       }
     }
   }
@@ -346,5 +354,4 @@ private fun EntryRow(entry: EntryEntity, time: String, onOpen: (Long) -> Unit, m
   )
 }
 
-private const val LEADING_ITEMS = 2
 private const val LOAD_MORE_THRESHOLD = 10

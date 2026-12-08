@@ -12,21 +12,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Column
@@ -95,6 +101,12 @@ fun LargeBar(
   )
 }
 
+/** Widest column of content on large screens (Detail, Settings, onboarding). */
+val MaxContentWidth = 640.dp
+
+@Composable
+fun transparentListItemColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
+
 /** A titled group of rows on a tonal surface. */
 @Composable
 fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -111,24 +123,34 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
   }
 }
 
+/** Test tag of the letter avatar, which is hidden from TalkBack because the row already names the app. */
+const val LETTER_AVATAR_TAG = "letter_avatar"
+
 private val iconCache = LruCache<String, ImageBitmap>(64)
 
 /** The launcher icon of [packageName] (visible through the `<queries>` launcher intent), or a letter avatar of [label] when unavailable. */
 @Composable
 fun AppIcon(packageName: String, label: String, modifier: Modifier = Modifier) {
   val context = LocalContext.current
-  val icon by produceState(iconCache[packageName], packageName) {
+  val sizePx = with(LocalDensity.current) { 40.dp.roundToPx() }
+  val icon by produceState(iconCache["$packageName@$sizePx"], packageName, sizePx) {
     if (value == null) {
       value = withContext(Dispatchers.IO) {
-        runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap(96, 96).asImageBitmap() }.getOrNull()
-      }?.also { iconCache.put(packageName, it) }
+        try {
+          context.packageManager.getApplicationIcon(packageName).toBitmap(sizePx, sizePx).asImageBitmap()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Exception) {
+          null
+        }
+      }?.also { iconCache.put("$packageName@$sizePx", it) }
     }
   }
   val bitmap = icon
   if (bitmap != null) {
     Image(bitmap, contentDescription = null, modifier = modifier.size(40.dp).clip(CircleShape))
   } else {
-    Box(modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+    Box(modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape).clearAndSetSemantics { testTag = LETTER_AVATAR_TAG }, contentAlignment = Alignment.Center) {
       Text(
         label.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty(),
         style = MaterialTheme.typography.titleMedium,

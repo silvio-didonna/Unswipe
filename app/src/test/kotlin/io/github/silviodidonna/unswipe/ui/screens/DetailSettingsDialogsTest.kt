@@ -1,6 +1,8 @@
 package io.github.silviodidonna.unswipe.ui.screens
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -109,8 +111,8 @@ class DetailSettingsDialogsTest {
   @Test fun settingsMarkSelectedRetentionAndSendChoice() {
     var chosen: RetentionPeriod? = null
     settings(SettingsUiState(retention = RetentionPeriod.Days30), onRetention = { chosen = it })
-    rule.onNodeWithText(str(R.string.retention_30)).performClick() // opens the menu
-    rule.onNodeWithText(str(R.string.retention_7)).performClick()
+    rule.onNodeWithText(str(R.string.retention_30)).assertIsDisplayed().performClick() // the current choice; opens the menu
+    rule.onNodeWithText(str(R.string.retention_7)).assertIsDisplayed().performClick()
     assertEquals(RetentionPeriod.Days7, chosen)
   }
 
@@ -137,6 +139,7 @@ class DetailSettingsDialogsTest {
     )
     rule.onNodeWithText(str(R.string.settings_cap_mb, 250)).performScrollTo().assertExists()
     rule.onNodeWithText(str(R.string.settings_cap_short_mb, 250)).performScrollTo().assertIsSelected()
+    rule.onNodeWithText(str(R.string.settings_cap_short_mb, 100)).performScrollTo().assertIsNotSelected()
     rule.onNodeWithText(str(R.string.settings_grace_minutes, 1)).performScrollTo().performClick() // opens the menu
     rule.onNodeWithText(str(R.string.settings_grace_minutes, 5)).performClick()
     assertEquals(5, grace)

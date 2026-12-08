@@ -1,5 +1,6 @@
 package io.github.silviodidonna.unswipe.ui.detail
 
+import io.github.silviodidonna.unswipe.ui.common.MaxContentWidth
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateUtils
@@ -166,7 +167,7 @@ fun DetailContent(
       Modifier.fillMaxSize().verticalScroll(rememberScrollState()).consumeWindowInsets(padding).padding(padding),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      Column(Modifier.widthIn(max = 640.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(Modifier.widthIn(max = MaxContentWidth).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val context = LocalContext.current
         fun time(millis: Long) = DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

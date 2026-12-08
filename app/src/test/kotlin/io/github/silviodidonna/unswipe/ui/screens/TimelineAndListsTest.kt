@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,6 +17,7 @@ import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.data.entry
 import io.github.silviodidonna.unswipe.ui.apps.AppsContent
 import io.github.silviodidonna.unswipe.ui.ignored.IgnoredContent
+import io.github.silviodidonna.unswipe.ui.common.LETTER_AVATAR_TAG
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineContent
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineUiState
@@ -55,11 +57,13 @@ class TimelineAndListsTest {
   @Test fun emptyTimelineShowsHint() {
     timeline(TimelineUiState())
     rule.onNodeWithText(str(R.string.timeline_empty)).assertExists()
+    rule.onNodeWithText(str(R.string.search_empty)).assertDoesNotExist()
   }
 
   @Test fun emptySearchResultSaysNothingMatches() {
     timeline(TimelineUiState(query = "zzz"))
     rule.onNodeWithText(str(R.string.search_empty)).assertExists()
+    rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
   }
 
   @Test fun rowOpensItsEntry() {
@@ -113,7 +117,7 @@ class TimelineAndListsTest {
 
   @Test fun rowsWithoutAnInstalledAppShowALetterAvatar() {
     timeline(TimelineUiState(items = items))
-    rule.onNodeWithText("C").assertExists()
+    rule.onNodeWithTag(LETTER_AVATAR_TAG, useUnmergedTree = true).assertExists()
   }
 
   @Test fun appsListEmptyState() {

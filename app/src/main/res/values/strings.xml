@@ -97,7 +97,7 @@
     <string name="lock_locked">Unswipe is locked</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_needs_screen_lock">Set a screen lock or fingerprint in the system settings first, then turn the Lock on.</string>
-    <string name="onboarding_point_reads">Reads the app name, title, text and, only if you turn it on, images of each notification.</string>
+    <string name="onboarding_point_reads">Reads the app name, title, text, message lines, button labels and, only if you turn it on, images of each notification.</string>
     <string name="onboarding_point_private">Stays encrypted on this device. No network access, nothing is shared.</string>
     <string name="onboarding_point_retention">Kept for 30 days by default. Change it in Settings or keep everything.</string>
     <string name="onboarding_point_export">Exported only when you ask. An exported file is not encrypted, and you choose where it goes.</string>

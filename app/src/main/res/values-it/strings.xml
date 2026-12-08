@@ -99,7 +99,7 @@
     <string name="lock_locked">Unswipe è bloccata</string>
     <string name="lock_unlock">Sblocca</string>
     <string name="lock_needs_screen_lock">Imposta prima un blocco schermo o un\'impronta nelle impostazioni di sistema, poi attiva il Blocco.</string>
-    <string name="onboarding_point_reads">Legge nome dell\'app, titolo, testo e, solo se lo attivi, le immagini di ogni notifica.</string>
+    <string name="onboarding_point_reads">Legge nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.</string>
     <string name="onboarding_point_private">Resta cifrato su questo dispositivo. Nessun accesso alla rete, non condivide nulla.</string>
     <string name="onboarding_point_retention">Conservato 30 giorni per impostazione predefinita. Cambialo in Impostazioni o conserva tutto.</string>
     <string name="onboarding_point_export">Esportato solo se lo richiedi. Un file esportato non è cifrato e sei tu a scegliere dove va.</string>

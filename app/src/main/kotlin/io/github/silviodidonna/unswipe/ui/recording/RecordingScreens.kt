@@ -1,5 +1,7 @@
 package io.github.silviodidonna.unswipe.ui.recording
 
+import io.github.silviodidonna.unswipe.ui.common.transparentListItemColors
+import io.github.silviodidonna.unswipe.ui.common.MaxContentWidth
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +16,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -42,7 +43,7 @@ import io.github.silviodidonna.unswipe.R
 fun OnboardingScreen(onContinue: () -> Unit, onDecline: () -> Unit, onPrivacyPolicy: () -> Unit, modifier: Modifier = Modifier) {
   Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
     Column(
-      Modifier.widthIn(max = 560.dp).padding(24.dp),
+      Modifier.widthIn(max = MaxContentWidth).padding(24.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -84,7 +85,7 @@ fun OnboardingScreen(onContinue: () -> Unit, onDecline: () -> Unit, onPrivacyPol
 private fun PrivacyPoint(icon: ImageVector, @StringRes text: Int, modifier: Modifier = Modifier) {
   ListItem(
     modifier = modifier,
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    colors = transparentListItemColors(),
     leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
     headlineContent = { Text(stringResource(text)) },
   )
