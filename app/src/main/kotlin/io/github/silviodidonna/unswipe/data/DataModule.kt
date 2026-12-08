@@ -11,6 +11,8 @@ import io.github.silviodidonna.unswipe.data.capture.PrefsCaptureSettings
 import io.github.silviodidonna.unswipe.data.db.EntryDao
 import io.github.silviodidonna.unswipe.data.db.IgnoredAppDao
 import io.github.silviodidonna.unswipe.data.db.UnswipeDatabase
+import io.github.silviodidonna.unswipe.data.settings.DefaultSettingsRepository
+import io.github.silviodidonna.unswipe.data.settings.SettingsRepository
 import io.github.silviodidonna.unswipe.data.retention.PrefsRetentionStore
 import io.github.silviodidonna.unswipe.data.retention.RetentionStore
 import io.github.silviodidonna.unswipe.data.security.DatabasePassphrase
@@ -60,6 +62,8 @@ object DataModule {
   @Singleton
   fun attachmentStore(@ApplicationContext context: Context) =
     AttachmentStore(File(context.noBackupFilesDir, "attachments"), KeystoreKeyWrapper("unswipe_attachment_key"))
+
+  @Provides fun settingsRepository(impl: DefaultSettingsRepository): SettingsRepository = impl
 
   @Provides
   fun imageLoader(@ApplicationContext context: Context): ImageLoader = AndroidImageLoader(context)

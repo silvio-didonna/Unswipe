@@ -13,6 +13,8 @@ class FakeCaptureSettings(
   override var captureOngoing: Boolean = false,
   override var attachmentCapBytes: Long = CaptureSettings.DEFAULT_CAP_BYTES,
   override var retentionPeriod: RetentionPeriod = RetentionPeriod.Default,
+  override var lockEnabled: Boolean = false,
+  override var lockGraceMinutes: Int = 0,
 ) : CaptureSettings
 
 /** Reversible stand-in for the Keystore: XOR keeps the size close to real and proves bytes are transformed. */

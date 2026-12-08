@@ -11,8 +11,15 @@ interface CaptureSettings {
   var captureOngoing: Boolean
   var attachmentCapBytes: Long
   var retentionPeriod: RetentionPeriod
+  var lockEnabled: Boolean
+
+  /** One of [LOCK_GRACE_MINUTES]. */
+  var lockGraceMinutes: Int
 
   companion object {
+    /** Allowed grace periods before the Lock engages (DECISIONS #15). */
+    val LOCK_GRACE_MINUTES = listOf(0, 1, 5)
+
     const val DEFAULT_CAP_BYTES = 500L * 1024 * 1024
   }
 }
@@ -39,4 +46,15 @@ class PrefsCaptureSettings(context: Context) : CaptureSettings {
   override var retentionPeriod: RetentionPeriod
     get() = RetentionPeriod.entries.firstOrNull { it.name == prefs.getString("retention", null) } ?: RetentionPeriod.Default
     set(value) = prefs.edit { putString("retention", value.name) }
+
+  override var lockEnabled: Boolean
+    get() = prefs.getBoolean("lock", false)
+    set(value) = prefs.edit { putBoolean("lock", value) }
+
+  override var lockGraceMinutes: Int
+    get() = prefs.getInt("lock_grace", 0).takeIf { it in CaptureSettings.LOCK_GRACE_MINUTES } ?: 0
+    set(value) {
+      require(value in CaptureSettings.LOCK_GRACE_MINUTES) { "Unsupported grace: $value" }
+      prefs.edit { putInt("lock_grace", value) }
+    }
 }
