@@ -1,0 +1,132 @@
+package io.github.silviodidonna.unswipe.ui.timeline
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.silviodidonna.unswipe.data.NotificationRepository
+import io.github.silviodidonna.unswipe.data.attachments.DataEraser
+import io.github.silviodidonna.unswipe.data.db.AppSummary
+import io.github.silviodidonna.unswipe.data.export.EntryExporter
+import io.github.silviodidonna.unswipe.data.export.ExportFormat
+import io.github.silviodidonna.unswipe.ui.common.TimelineItem
+import io.github.silviodidonna.unswipe.ui.common.UiMessage
+import io.github.silviodidonna.unswipe.ui.common.exportTo
+import io.github.silviodidonna.unswipe.ui.common.groupByDay
+import io.github.silviodidonna.unswipe.ui.nav.TimelineRoute
+import java.io.OutputStream
+import java.time.ZoneId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class TimelineUiState(
+  val query: String = "",
+  val swipedOnly: Boolean = false,
+  val packageName: String? = null,
+  val apps: List<AppSummary> = emptyList(),
+  val items: List<TimelineItem> = emptyList(),
+  val hasMore: Boolean = false,
+  val message: UiMessage? = null,
+) {
+  val appLabel: String? get() = packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.appLabel ?: pkg }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+@HiltViewModel(assistedFactory = TimelineViewModel.Factory::class)
+class TimelineViewModel @AssistedInject constructor(
+  @Assisted route: TimelineRoute,
+  private val repository: NotificationRepository,
+  private val eraser: DataEraser,
+  private val exporter: EntryExporter,
+) : ViewModel() {
+  @AssistedFactory
+  interface Factory {
+    fun create(route: TimelineRoute): TimelineViewModel
+  }
+
+  private val query = MutableStateFlow("")
+  private val swipedOnly = MutableStateFlow(false)
+  private val packageName = MutableStateFlow(route.packageName)
+  private val limit = MutableStateFlow(NotificationRepository.PAGE_SIZE)
+  private val message = MutableStateFlow<UiMessage?>(null)
+
+  private data class Params(val query: String, val swipedOnly: Boolean, val packageName: String?, val limit: Int)
+
+  private val entries = combine(
+    query.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }.distinctUntilChanged(),
+    swipedOnly,
+    packageName,
+    limit,
+  ) { q, swiped, pkg, max -> Params(q, swiped, pkg, max) }
+    .flatMapLatest { repository.search(it.query, it.packageName, it.swipedOnly, it.limit) }
+
+  val state: StateFlow<TimelineUiState> = combine(
+    combine(query, swipedOnly, packageName) { q, s, p -> Triple(q, s, p) },
+    entries,
+    repository.observeAppSummaries(),
+    combine(limit, message) { l, m -> l to m },
+  ) { (q, swiped, pkg), list, apps, (max, msg) ->
+    TimelineUiState(q, swiped, pkg, apps, groupByDay(list, ZoneId.systemDefault()), list.size >= max, msg)
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packageName = route.packageName))
+
+  fun onQueryChange(value: String) {
+    query.value = value
+    limit.value = NotificationRepository.PAGE_SIZE
+  }
+
+  fun onSwipedOnlyChange(value: Boolean) {
+    swipedOnly.value = value
+    limit.value = NotificationRepository.PAGE_SIZE
+  }
+
+  fun onAppFilter(pkg: String?) {
+    packageName.value = pkg
+    limit.value = NotificationRepository.PAGE_SIZE
+  }
+
+  /** Called when the list reaches its end. */
+  fun loadMore() {
+    if (state.value.hasMore) limit.value += NotificationRepository.PAGE_SIZE
+  }
+
+  fun deleteApp() {
+    val pkg = packageName.value ?: return
+    viewModelScope.launch {
+      eraser.deleteApp(pkg)
+      packageName.value = null
+    }
+  }
+
+  fun ignoreApp(deleteHistory: Boolean) {
+    val pkg = packageName.value ?: return
+    viewModelScope.launch {
+      repository.ignoreApp(pkg, deleteHistory = false)
+      if (deleteHistory) eraser.deleteApp(pkg)
+      if (deleteHistory) packageName.value = null
+      message.value = UiMessage.AppIgnored
+    }
+  }
+
+  fun export(format: ExportFormat, open: () -> OutputStream?) {
+    viewModelScope.launch { message.value = exporter.exportTo(format, packageName.value, open) }
+  }
+
+  fun messageShown() {
+    message.value = null
+  }
+
+  companion object {
+    const val SEARCH_DEBOUNCE_MILLIS = 300L
+  }
+}
