@@ -91,11 +91,57 @@ class TimelineViewModelTest {
     val vm = vm()
     vm.onSwipedOnlyChange(true)
     assertEquals(listOf("c", "a"), vm.rows())
-    vm.onAppFilter("com.example.mail")
+    vm.onAppToggled("com.example.mail")
     assertEquals(listOf("c"), vm.rows())
-    vm.onAppFilter(null)
+    vm.onAppFilterCleared()
     vm.onSwipedOnlyChange(false)
     assertEquals(3, vm.rows().size)
+  }
+
+  @Test fun severalAppsCanBeSelectedAndToggledOff() = runTest {
+    fx.seeded = listOf(
+      entry("a", time = 1),
+      entry("b", time = 2, pkg = "com.example.mail", label = "Mail"),
+      entry("c", time = 3, pkg = "com.example.news", label = "News"),
+    )
+    val vm = started(vm())
+    vm.onAppToggled("com.example.chat")
+    vm.onAppToggled("com.example.news")
+    runCurrent()
+    assertEquals(setOf("com.example.chat", "com.example.news"), vm.state.value.packages)
+    assertNull(vm.state.value.singlePackage)
+    assertEquals(listOf("c", "a"), vm.rows())
+    vm.onAppToggled("com.example.chat")
+    runCurrent()
+    assertEquals("News", vm.state.value.appLabel)
+    assertEquals(listOf("c"), vm.rows())
+    vm.onAppToggled("com.example.news")
+    runCurrent()
+    assertTrue(vm.state.value.packages.isEmpty())
+    assertEquals(3, vm.rows().size)
+  }
+
+  @Test fun deleteAndIgnoreNeedExactlyOneSelectedApp() = runTest {
+    fx.seeded = listOf(entry("a"), entry("b", pkg = "com.example.mail", label = "Mail"))
+    val vm = started(vm())
+    vm.onAppToggled("com.example.chat")
+    vm.onAppToggled("com.example.mail")
+    vm.deleteApp()
+    vm.ignoreApp(deleteHistory = true)
+    runCurrent()
+    assertEquals(2, fx.seeded.size)
+    assertFalse(fx.ignored.isIgnored("com.example.chat"))
+  }
+
+  @Test fun exportCoversTheSelectedApps() = runTest {
+    fx.seeded = listOf(entry("a"), entry("b", pkg = "com.example.mail", label = "Mail"), entry("c", pkg = "com.example.news", label = "News"))
+    val vm = started(vm())
+    vm.onAppToggled("com.example.mail")
+    vm.onAppToggled("com.example.news")
+    runCurrent()
+    vm.export(ExportFormat.Csv) { ByteArrayOutputStream() }
+    runCurrent()
+    assertEquals(UiMessage.ExportDone(2), vm.state.await { it.message != null }.message)
   }
 
   @Test fun searchIsDebounced() = runTest {
@@ -150,11 +196,11 @@ class TimelineViewModelTest {
   @Test fun deleteAppRemovesItsEntriesAndClearsTheFilter() = runTest {
     fx.seeded = listOf(entry("a"), entry("b", pkg = "com.example.mail", label = "Mail"))
     val vm = started(vm())
-    vm.onAppFilter("com.example.mail")
+    vm.onAppToggled("com.example.mail")
     runCurrent()
     vm.deleteApp()
     runCurrent()
-    assertNull(vm.state.value.packageName)
+    assertTrue(vm.state.value.packages.isEmpty())
     assertEquals(listOf("a"), vm.rows())
   }
 

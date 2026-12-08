@@ -37,17 +37,25 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 data class TimelineUiState(
   val query: String = "",
   val swipedOnly: Boolean = false,
-  val packageName: String? = null,
+  /** Selected Source apps; empty means all apps. */
+  val packages: Set<String> = emptySet(),
   val apps: List<AppSummary> = emptyList(),
   val message: UiMessage? = null,
 ) {
-  val appLabel: String? get() = packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.appLabel ?: pkg }
+  /** The one selected app, or null when none or several are selected. */
+  val singlePackage: String? get() = packages.singleOrNull()
+
+  /** The label of the single selected app (its package name when it has no stored Entries). */
+  val appLabel: String? get() = singlePackage?.let { labelOf(it) }
+
+  fun labelOf(pkg: String): String = apps.firstOrNull { it.packageName == pkg }?.appLabel ?: pkg
 }
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -66,7 +74,7 @@ class TimelineViewModel @AssistedInject constructor(
 
   private val query = MutableStateFlow("")
   private val swipedOnly = MutableStateFlow(false)
-  private val packageName = MutableStateFlow(route.packageName)
+  private val packages = MutableStateFlow(setOfNotNull(route.packageName))
   private val message = MutableStateFlow<UiMessage?>(null)
   private val scoped = route.packageName != null
   private val _back = Channel<Unit>(Channel.BUFFERED)
@@ -78,18 +86,18 @@ class TimelineViewModel @AssistedInject constructor(
   val items: Flow<PagingData<TimelineItem>> = combine(
     query.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }.distinctUntilChanged(),
     swipedOnly,
-    packageName,
-  ) { q, swiped, pkg -> Triple(q, swiped, pkg) }
-    .flatMapLatest { (q, swiped, pkg) -> repository.entries(q, pkg, swiped) }
+    packages,
+  ) { q, swiped, pkgs -> Triple(q, swiped, pkgs) }
+    .flatMapLatest { (q, swiped, pkgs) -> repository.entries(q, pkgs, swiped) }
     .map { page ->
       page.map<EntryEntity, TimelineItem.Row> { TimelineItem.Row(it) }
         .insertSeparators<TimelineItem.Row, TimelineItem> { before, after -> daySeparator(before, after, ZoneId.systemDefault()) }
     }
     .cachedIn(viewModelScope)
 
-  val state: StateFlow<TimelineUiState> = combine(query, swipedOnly, packageName, repository.observeAppSummaries(), message) { q, swiped, pkg, apps, msg ->
-    TimelineUiState(q, swiped, pkg, apps, msg)
-  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packageName = route.packageName))
+  val state: StateFlow<TimelineUiState> = combine(query, swipedOnly, packages, repository.observeAppSummaries(), message) { q, swiped, pkgs, apps, msg ->
+    TimelineUiState(q, swiped, pkgs, apps, msg)
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packages = packages.value))
 
   /** The screen has its first page (or knows there is none): lets the splash screen go. App screens do not hold it. */
   fun onFirstPageLoaded() {
@@ -105,34 +113,40 @@ class TimelineViewModel @AssistedInject constructor(
     swipedOnly.value = value
   }
 
-  fun onAppFilter(pkg: String?) {
-    packageName.value = pkg
+  /** Adds [pkg] to the selected apps, or removes it when it is selected. */
+  fun onAppToggled(pkg: String) {
+    packages.update { if (pkg in it) it - pkg else it + pkg }
+  }
+
+  /** Back to all apps. */
+  fun onAppFilterCleared() {
+    packages.value = emptySet()
   }
 
   fun deleteApp() {
-    val pkg = packageName.value ?: return
+    val pkg = packages.value.singleOrNull() ?: return
     viewModelScope.launch {
       eraser.deleteApp(pkg)
-      leaveApp()
+      leaveApp(pkg)
     }
   }
 
-  /** The app's history is gone: an app-scoped screen closes, the all-apps screen drops its filter. */
-  private suspend fun leaveApp() {
-    if (scoped) _back.send(Unit) else packageName.value = null
+  /** The app's history is gone: an app-scoped screen closes, the all-apps screen drops the app from its filter. */
+  private suspend fun leaveApp(pkg: String) {
+    if (scoped) _back.send(Unit) else packages.update { it - pkg }
   }
 
   fun ignoreApp(deleteHistory: Boolean) {
-    val pkg = packageName.value ?: return
+    val pkg = packages.value.singleOrNull() ?: return
     viewModelScope.launch {
       eraser.ignoreApp(pkg, deleteHistory)
-      if (deleteHistory) leaveApp()
+      if (deleteHistory) leaveApp(pkg)
       message.value = UiMessage.AppIgnored
     }
   }
 
   fun export(format: ExportFormat, discard: () -> Unit = {}, open: () -> OutputStream?) {
-    viewModelScope.launch { message.value = exporter.exportTo(format, packageName.value, discard, open) }
+    viewModelScope.launch { message.value = exporter.exportTo(format, packages.value, discard, open) }
   }
 
   fun messageShown() {

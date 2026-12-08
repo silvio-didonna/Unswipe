@@ -1,7 +1,12 @@
 package io.github.silviodidonna.unswipe.ui.screens
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -46,10 +51,12 @@ class TimelineAndListsTest {
     onSwipedOnly: (Boolean) -> Unit = {},
     onBack: (() -> Unit)? = null,
     onExport: () -> Unit = {},
+    onToggle: (String) -> Unit = {},
+    onClear: () -> Unit = {},
   ) = rule.setContent {
     TestTheme {
       TimelineContent(
-        state = state, items = pagingItems(list, loading), snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = onSwipedOnly, onAppFilter = {},
+        state = state, items = pagingItems(list, loading), snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = onSwipedOnly, onAppToggled = onToggle, onAppFilterCleared = onClear,
         onOpenEntry = onOpenEntry, onOpenApps = {}, onOpenSettings = {}, onBack = onBack, onExport = onExport,
         onIgnore = {}, onDelete = {},
       )
@@ -102,11 +109,55 @@ class TimelineAndListsTest {
   @Test fun appTimelineHasMenuAndBack() {
     var exported = false
     var back = false
-    timeline(TimelineUiState(packageName = "com.example.chat", apps = apps), items, onBack = { back = true }, onExport = { exported = true })
+    timeline(TimelineUiState(packages = setOf("com.example.chat"), apps = apps), items, onBack = { back = true }, onExport = { exported = true })
     rule.onNodeWithContentDescription(str(R.string.back)).performClick()
     rule.onNodeWithContentDescription(str(R.string.more_options)).performClick()
     rule.onNodeWithText(str(R.string.export_app)).performClick()
     assertTrue(back && exported)
+  }
+
+  @Test fun selectedAppsShowAsRemovableChipsAndAppsChipOpensTheSheet() {
+    val toggled = mutableListOf<String>()
+    timeline(TimelineUiState(packages = setOf("com.example.chat", "com.example.mail"), apps = apps), items, onToggle = { toggled += it })
+    rule.onNodeWithText(str(R.string.filter_app)).assertIsSelected()
+    rule.onNodeWithText("Chat").assertIsSelected()
+    rule.onNode(hasContentDescription(str(R.string.filter_remove_app, "Mail")), useUnmergedTree = true).assertExists()
+    rule.onNodeWithText("Mail").performClick()
+    assertEquals(listOf("com.example.mail"), toggled)
+  }
+
+  @Test fun noAppChipsOnAnAppScreen() {
+    timeline(TimelineUiState(packages = setOf("com.example.chat"), apps = apps), items, onBack = {})
+    rule.onNodeWithText(str(R.string.filter_app)).assertDoesNotExist()
+  }
+
+  @Test fun sheetListsAppsAsCheckboxesAndClears() {
+    val toggled = mutableListOf<String>()
+    var cleared = false
+    timeline(TimelineUiState(packages = setOf("com.example.mail"), apps = apps), items, onToggle = { toggled += it }, onClear = { cleared = true })
+    rule.onNodeWithText(str(R.string.filter_app)).performClick()
+    rule.onNodeWithText(str(R.string.filter_apps_title)).assertExists()
+    rule.onNode(isToggleable() and hasText("Mail", substring = true)).assertIsOn()
+    rule.onNode(isToggleable() and hasText("Chat", substring = true)).assertIsOff().performClick()
+    assertEquals(listOf("com.example.chat"), toggled)
+    rule.onNodeWithText(str(R.string.filter_apps_clear)).performClick()
+    assertTrue(cleared)
+  }
+
+  @Test fun clearIsDisabledWithoutSelection() {
+    timeline(TimelineUiState(apps = apps), items)
+    rule.onNodeWithText(str(R.string.filter_app)).performClick()
+    rule.onNodeWithText(str(R.string.filter_apps_clear)).assertIsNotEnabled()
+  }
+
+  @Test fun filteredTimelineOfSeveralAppsOffersOnlyExport() {
+    var exported = false
+    timeline(TimelineUiState(packages = setOf("com.example.chat", "com.example.mail"), apps = apps), items, onExport = { exported = true })
+    rule.onNodeWithContentDescription(str(R.string.more_options)).performClick()
+    rule.onNodeWithText(str(R.string.ignore_app)).assertDoesNotExist()
+    rule.onNodeWithText(str(R.string.delete_app_history)).assertDoesNotExist()
+    rule.onNodeWithText(str(R.string.export_filtered)).performClick()
+    assertTrue(exported)
   }
 
   @Test fun appsListShowsCountsAndDeletesOrOpens() {

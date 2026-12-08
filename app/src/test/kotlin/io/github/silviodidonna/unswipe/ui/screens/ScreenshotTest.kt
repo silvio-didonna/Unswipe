@@ -30,6 +30,7 @@ import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
 import io.github.silviodidonna.unswipe.ui.settings.SettingsContent
 import io.github.silviodidonna.unswipe.ui.settings.SettingsUiState
+import io.github.silviodidonna.unswipe.ui.timeline.AppFilterSheet
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineContent
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineUiState
 import java.time.LocalDate
@@ -71,7 +72,7 @@ class ScreenshotTest {
   }
 
   private fun timeline(dark: Boolean) = shot("timeline${if (dark) "_dark" else ""}", dark) {
-    TimelineContent(timeline, pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(timeline, pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
   }
 
   @Test fun timelineLight() = timeline(false)
@@ -79,7 +80,7 @@ class ScreenshotTest {
   @Test fun timelineDark() = timeline(true)
 
   @Test fun timelineEmpty() = shot("timeline_empty") {
-    TimelineContent(TimelineUiState(), pagingItems(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(TimelineUiState(), pagingItems(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
   }
 
   @Test fun apps() = shot("apps") { AppsContent(apps, SnackbarHostState(), {}, {}, {}) }
@@ -129,5 +130,19 @@ class ScreenshotTest {
     rule.waitForIdle()
     // The dialog is its own window, so the root node alone would miss it.
     captureScreenRoboImage("src/test/screenshots/export_dialog.png")
+  }
+
+  @Test fun timelineWithAppFilterChips() = shot("timeline_app_filter") {
+    TimelineContent(
+      TimelineUiState(apps = apps, packages = setOf("com.example.chat", "com.example.mail")),
+      pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {},
+    )
+  }
+
+  @OptIn(ExperimentalRoborazziApi::class)
+  @Test fun appFilterSheet() {
+    rule.setContent { TestTheme { AppFilterSheet(apps, setOf("com.example.mail"), {}, {}, {}) } }
+    rule.waitForIdle()
+    captureScreenRoboImage("src/test/screenshots/app_filter_sheet.png")
   }
 }

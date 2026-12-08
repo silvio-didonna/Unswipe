@@ -67,10 +67,10 @@ class FakeEntryDao : EntryDao() {
   }
 
   /** Reads the rows when a page loads (not when the source is created), like a real query. */
-  override fun pagedEntries(packageName: String?, swipedOnly: Boolean): PagingSource<Int, EntryEntity> = object : PagingSource<Int, EntryEntity>() {
+  override fun pagedEntries(allApps: Boolean, packages: List<String>, swipedOnly: Boolean): PagingSource<Int, EntryEntity> = object : PagingSource<Int, EntryEntity>() {
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, EntryEntity> {
       val all = entries.value
-        .filter { (packageName == null || it.packageName == packageName) && (!swipedOnly || it.removalReason == RemovalReason.Swiped) }
+        .filter { (allApps || it.packageName in packages) && (!swipedOnly || it.removalReason == RemovalReason.Swiped) }
         .sortedWith(compareByDescending<EntryEntity> { it.postTime }.thenByDescending { it.id })
       val start = params.key ?: 0
       val end = minOf(start + params.loadSize, all.size)
@@ -89,18 +89,18 @@ class FakeEntryDao : EntryDao() {
     }.sortedByDescending { it.latestPostTime }
   }
 
-  override suspend fun entriesAfter(packageName: String?, afterId: Long, limit: Int) =
-    entries.value.filter { it.id > afterId && (packageName == null || it.packageName == packageName) }.sortedBy { it.id }.take(limit)
+  override suspend fun entriesAfter(allApps: Boolean, packages: List<String>, afterId: Long, limit: Int) =
+    entries.value.filter { it.id > afterId && (allApps || it.packageName in packages) }.sortedBy { it.id }.take(limit)
 
   override suspend fun messagesOfEntries(entryIds: List<Long>) = messages.filter { it.entryId in entryIds }
 
   override suspend fun attachmentsOfEntries(entryIds: List<Long>) = attachments.filter { it.entryId in entryIds }
 
-  var lastSearch: Pair<String?, Boolean>? = null
+  var lastSearch: Triple<Boolean, List<String>, Boolean>? = null
 
-  override fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean): PagingSource<Int, EntryEntity> {
+  override fun search(ftsQuery: String, allApps: Boolean, packages: List<String>, swipedOnly: Boolean): PagingSource<Int, EntryEntity> {
     lastFtsQuery = ftsQuery
-    lastSearch = packageName to swipedOnly
+    lastSearch = Triple(allApps, packages, swipedOnly)
     return emptyList<EntryEntity>().asPagingSourceFactory()()
   }
 

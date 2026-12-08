@@ -19,7 +19,9 @@
     <string name="clear_search">Cancella ricerca</string>
     <string name="filter_swiped">Rimosse da me</string>
     <string name="filter_app">App</string>
-    <string name="filter_all_apps">Tutte le app</string>
+    <string name="filter_apps_title">Filtra per app</string>
+    <string name="filter_apps_clear">Azzera</string>
+    <string name="filter_remove_app">Rimuovi %1$s dal filtro</string>
     <string name="timeline_empty">Nessuna notifica salvata.</string>
     <string name="search_empty">Nessuna notifica corrisponde.</string>
     <plurals name="entry_count">
@@ -29,6 +31,7 @@
     </plurals>
 
     <string name="export_app">Esporta questa app</string>
+    <string name="export_filtered">Esporta le app selezionate</string>
     <string name="ignore_app">Ignora questa app</string>
     <string name="delete_app_history">Elimina la cronologia di questa app</string>
     <string name="delete_app_title">Eliminare tutto di %1$s?</string>

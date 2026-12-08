@@ -25,7 +25,7 @@ class ExportToTest {
 
   @Test fun successKeepsTheDocument() = runTest {
     var discarded = 0
-    val result = fx.exporter.exportTo(ExportFormat.Csv, null, { discarded++ }) { ByteArrayOutputStream() }
+    val result = fx.exporter.exportTo(ExportFormat.Csv, emptySet(), { discarded++ }) { ByteArrayOutputStream() }
     assertEquals(UiMessage.ExportDone(1), result)
     assertEquals(0, discarded)
   }
@@ -33,7 +33,7 @@ class ExportToTest {
   @Test fun anyWriteFailureReportsFailedAndDiscardsTheDocument() = runTest {
     for (error in listOf(IOException("full"), IllegalStateException("provider"), SecurityException("revoked"))) {
       var discarded = 0
-      val result = fx.exporter.exportTo(ExportFormat.Json, null, { discarded++ }) { Failing(error) }
+      val result = fx.exporter.exportTo(ExportFormat.Json, emptySet(), { discarded++ }) { Failing(error) }
       assertEquals(UiMessage.ExportFailed, result)
       assertEquals(1, discarded)
     }
@@ -42,7 +42,7 @@ class ExportToTest {
   @Test fun cancellationDiscardsTheDocumentAndRethrows() = runTest {
     var discarded = 0
     try {
-      fx.exporter.exportTo(ExportFormat.Csv, null, { discarded++ }) { Failing(CancellationException("cleared")) }
+      fx.exporter.exportTo(ExportFormat.Csv, emptySet(), { discarded++ }) { Failing(CancellationException("cleared")) }
       fail("expected cancellation")
     } catch (_: CancellationException) {
       assertEquals(1, discarded)
@@ -50,7 +50,7 @@ class ExportToTest {
   }
 
   @Test fun missingStreamAndFailingDiscardStillReportFailed() = runTest {
-    val result = fx.exporter.exportTo(ExportFormat.Csv, null, { throw IOException("gone") }) { null }
+    val result = fx.exporter.exportTo(ExportFormat.Csv, emptySet(), { throw IOException("gone") }) { null }
     assertEquals(UiMessage.ExportFailed, result)
   }
 }

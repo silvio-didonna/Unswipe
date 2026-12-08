@@ -130,13 +130,22 @@ class NotificationRepositoryTest {
   @Test fun filterByApp() = runTest {
     repo.insert(entry(key = "a", pkg = "p1"))
     repo.insert(entry(key = "b", pkg = "p2"))
-    assertEquals(listOf("b"), repo.entries(packageName = "p2").keys())
+    assertEquals(listOf("b"), repo.entries(packages = setOf("p2")).keys())
     assertEquals(2, repo.entries().keys().size)
+  }
+
+  @Test fun filterBySeveralAppsKeepsNewestFirst() = runTest {
+    repo.insert(entry(key = "a", pkg = "p1", time = 1))
+    repo.insert(entry(key = "b", pkg = "p2", time = 2))
+    repo.insert(entry(key = "c", pkg = "p3", time = 3))
+    repo.insert(entry(key = "d", pkg = "p1", time = 4))
+    assertEquals(listOf("d", "b", "a"), repo.entries(packages = setOf("p1", "p2")).keys())
+    assertEquals(4, repo.entries(packages = emptySet()).keys().size)
   }
 
   @Test fun searchSendsSafeQueryAndBlankListsAll() = runTest {
     repo.insert(entry())
-    repo.entries("""hel "lo""", "p").keys()
+    repo.entries("""hel "lo""", setOf("p")).keys()
     assertEquals("\"hel*\" \"lo*\"", dao.lastFtsQuery)
     assertEquals(1, repo.entries("  ").keys().size)
   }
@@ -149,8 +158,10 @@ class NotificationRepositoryTest {
     repo.recordRemoval("b", 9, RemovalReason.Cancelled)
     assertEquals(listOf("b", "c", "a"), repo.entries().keys())
     assertEquals(listOf("a"), repo.entries(swipedOnly = true).keys())
-    repo.entries("x", "p", swipedOnly = true).keys()
-    assertEquals("p" to true, dao.lastSearch)
+    repo.entries("x", setOf("p", "q"), swipedOnly = true).keys()
+    assertEquals(Triple(false, listOf("p", "q"), true), dao.lastSearch)
+    repo.entries("x").keys()
+    assertEquals(Triple(true, emptyList<String>(), false), dao.lastSearch)
   }
 
   @Test fun observeEntryEmitsNullAfterDelete() = runTest {
@@ -193,11 +204,12 @@ class NotificationRepositoryTest {
     val a = repo.insert(entry(key = "a"), listOf(msg("one")))!!
     val b = repo.insert(entry(key = "b", pkg = "other"))!!
     repo.addAttachment(a, "a.bin")
-    val first = repo.entriesForExport(null, 0, 1).single()
+    val first = repo.entriesForExport(emptySet(), 0, 1).single()
     assertEquals(listOf("one"), first.messages.map { it.text })
     assertEquals(listOf("a.bin"), first.attachments.map { it.fileName })
-    assertEquals(b, repo.entriesForExport(null, a, 10).single().entry.id)
-    assertEquals(emptyList<Any>(), repo.entriesForExport("nope", 0, 10))
+    assertEquals(b, repo.entriesForExport(emptySet(), a, 10).single().entry.id)
+    assertEquals(emptyList<Any>(), repo.entriesForExport(setOf("nope"), 0, 10))
+    assertEquals(listOf(a, b), repo.entriesForExport(setOf("nope", "other", "com.example.chat"), 0, 10).map { it.entry.id })
   }
 
   @Test fun orphanFilesAreOnDiskButNotReferenced() = runTest {

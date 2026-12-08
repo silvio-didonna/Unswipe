@@ -40,16 +40,19 @@ abstract class EntryDao {
   @Query("SELECT * FROM message WHERE entryId = :entryId ORDER BY id")
   abstract fun observeMessages(entryId: Long): Flow<List<MessageEntity>>
 
-  /** Room adds LIMIT/OFFSET and re-creates the source when the tables change. */
+  /**
+   * Room adds LIMIT/OFFSET and re-creates the source when the tables change. With [allApps] the [packages] are ignored
+   * (an empty list expands to `IN ()`, which SQLite accepts and never matches).
+   */
   @Query(
     """
     SELECT * FROM entry
-    WHERE (:packageName IS NULL OR packageName = :packageName)
+    WHERE (:allApps = 1 OR packageName IN (:packages))
       AND (:swipedOnly = 0 OR removalReason = 'Swiped')
     ORDER BY postTime DESC, id DESC
     """,
   )
-  abstract fun pagedEntries(packageName: String?, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
+  abstract fun pagedEntries(allApps: Boolean, packages: List<String>, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
 
   @Query("SELECT * FROM entry WHERE id = :id")
   abstract fun observeEntry(id: Long): Flow<EntryEntity?>
@@ -65,9 +68,9 @@ abstract class EntryDao {
 
   /** Keyset page for export: Entries with id above [afterId], oldest first. */
   @Query(
-    "SELECT * FROM entry WHERE (:packageName IS NULL OR packageName = :packageName) AND id > :afterId ORDER BY id LIMIT :limit",
+    "SELECT * FROM entry WHERE (:allApps = 1 OR packageName IN (:packages)) AND id > :afterId ORDER BY id LIMIT :limit",
   )
-  abstract suspend fun entriesAfter(packageName: String?, afterId: Long, limit: Int): List<EntryEntity>
+  abstract suspend fun entriesAfter(allApps: Boolean, packages: List<String>, afterId: Long, limit: Int): List<EntryEntity>
 
   @Query("SELECT * FROM message WHERE entryId IN (:entryIds) ORDER BY id")
   abstract suspend fun messagesOfEntries(entryIds: List<Long>): List<MessageEntity>
@@ -79,7 +82,7 @@ abstract class EntryDao {
   @Query(
     """
     SELECT * FROM entry
-    WHERE (:packageName IS NULL OR packageName = :packageName)
+    WHERE (:allApps = 1 OR packageName IN (:packages))
       AND (:swipedOnly = 0 OR removalReason = 'Swiped')
       AND (id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH :ftsQuery)
         OR id IN (SELECT entryId FROM message
@@ -87,7 +90,7 @@ abstract class EntryDao {
     ORDER BY postTime DESC, id DESC
     """,
   )
-  abstract fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
+  abstract fun search(ftsQuery: String, allApps: Boolean, packages: List<String>, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
 
   @Query("SELECT * FROM attachment WHERE entryId = :entryId ORDER BY id")
   abstract fun observeAttachments(entryId: Long): Flow<List<AttachmentEntity>>

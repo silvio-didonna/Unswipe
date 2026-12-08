@@ -47,7 +47,7 @@ class EncryptedDatabaseTest {
 
   private fun search(db: UnswipeDatabase, input: String) =
     runBlocking {
-      val page = db.entryDao().search(FtsQuery.build(input)!!, null, false).load(PagingSource.LoadParams.Refresh(null, 10, false))
+      val page = db.entryDao().search(FtsQuery.build(input)!!, true, emptyList(), false).load(PagingSource.LoadParams.Refresh(null, 10, false))
       (page as PagingSource.LoadResult.Page).data
     }
 

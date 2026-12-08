@@ -26,12 +26,12 @@ sealed interface UiMessage {
  */
 suspend fun EntryExporter.exportTo(
   format: ExportFormat,
-  packageName: String?,
+  packages: Set<String>,
   discard: () -> Unit = {},
   open: () -> OutputStream?,
 ): UiMessage = try {
   val out = withContext(Dispatchers.IO) { open() } ?: throw IOException("No output stream")
-  out.use { UiMessage.ExportDone(export(format, packageName, it)) }
+  out.use { UiMessage.ExportDone(export(format, packages, it)) }
 } catch (e: CancellationException) {
   // Cancelled mid-export (ViewModel cleared, app locked): the partial document must not stay.
   withContext(NonCancellable + Dispatchers.IO) { runCatching(discard) }

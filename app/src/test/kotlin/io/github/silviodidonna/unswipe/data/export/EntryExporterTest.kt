@@ -24,8 +24,8 @@ class EntryExporterTest {
   private val repo = NotificationRepository(dao, FakeIgnoredAppDao())
   private val exporter = EntryExporter(repo, Dispatchers.Unconfined)
 
-  private suspend fun export(format: ExportFormat, pkg: String? = null) =
-    ByteArrayOutputStream().also { assertTrue(exporter.export(format, pkg, it) >= 0) }.toString(Charsets.UTF_8)
+  private suspend fun export(format: ExportFormat, pkgs: Set<String> = emptySet()) =
+    ByteArrayOutputStream().also { assertTrue(exporter.export(format, pkgs, it) >= 0) }.toString(Charsets.UTF_8)
 
   @Test fun csvCellQuotesAndGuardsFormulas() {
     assertEquals("plain", EntryExporter.csvCell("plain"))
@@ -70,9 +70,17 @@ class EntryExporterTest {
     repeat(EntryExporter.BATCH_SIZE + 5) { repo.insert(entry(key = "k$it", pkg = "p1", text = "t$it")) }
     repo.insert(entry(key = "x", pkg = "p2"))
     val out = ByteArrayOutputStream()
-    assertEquals(EntryExporter.BATCH_SIZE + 5, exporter.export(ExportFormat.Json, "p1", out))
+    assertEquals(EntryExporter.BATCH_SIZE + 5, exporter.export(ExportFormat.Json, setOf("p1"), out))
     val entries = Json.parseToJsonElement(out.toString(Charsets.UTF_8)).jsonObject["entries"]!!.jsonArray
     assertEquals(EntryExporter.BATCH_SIZE + 5, entries.size)
     assertEquals(entries.size, entries.map { it.jsonObject["id"] }.toSet().size)
+  }
+
+  @Test fun exportRespectsASelectionOfSeveralApps() = runTest {
+    repo.insert(entry(key = "a", pkg = "p1", label = "One"))
+    repo.insert(entry(key = "b", pkg = "p2", label = "Two"))
+    repo.insert(entry(key = "c", pkg = "p3", label = "Three"))
+    val entries = Json.parseToJsonElement(export(ExportFormat.Json, setOf("p1", "p3"))).jsonObject["entries"]!!.jsonArray
+    assertEquals(listOf("p1", "p3"), entries.map { it.jsonObject["packageName"]!!.jsonPrimitive.content })
   }
 }

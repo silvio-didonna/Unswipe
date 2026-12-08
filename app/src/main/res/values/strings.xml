@@ -18,8 +18,10 @@
     <string name="search">Search notifications</string>
     <string name="clear_search">Clear search</string>
     <string name="filter_swiped">Swiped by me</string>
-    <string name="filter_app">App</string>
-    <string name="filter_all_apps">All apps</string>
+    <string name="filter_app">Apps</string>
+    <string name="filter_apps_title">Filter by app</string>
+    <string name="filter_apps_clear">Clear</string>
+    <string name="filter_remove_app">Remove %1$s from the filter</string>
     <string name="timeline_empty">No notifications saved yet.</string>
     <string name="search_empty">No notification matches.</string>
     <plurals name="entry_count">
@@ -28,6 +30,7 @@
     </plurals>
 
     <string name="export_app">Export this app</string>
+    <string name="export_filtered">Export the selected apps</string>
     <string name="ignore_app">Ignore this app</string>
     <string name="delete_app_history">Delete this app\'s history</string>
     <string name="delete_app_title">Delete all from %1$s?</string>

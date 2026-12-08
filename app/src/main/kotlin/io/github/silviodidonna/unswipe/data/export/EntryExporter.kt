@@ -20,10 +20,10 @@ class EntryExporter(private val repository: NotificationRepository, private val 
   @Inject constructor(repository: NotificationRepository) : this(repository, Dispatchers.IO)
 
   /**
-   * Streams all Entries (or only those of [packageName]) to [out], oldest first, [BATCH_SIZE] at a time.
+   * Streams all Entries (or only those of [packages], when not empty) to [out], oldest first, [BATCH_SIZE] at a time.
    * Flushes but does not close [out]. Returns the number of Entries written.
    */
-  suspend fun export(format: ExportFormat, packageName: String?, out: OutputStream): Int = withContext(io) {
+  suspend fun export(format: ExportFormat, packages: Set<String>, out: OutputStream): Int = withContext(io) {
     val writer = out.bufferedWriter(Charsets.UTF_8)
     var count = 0
     var afterId = 0L
@@ -32,7 +32,7 @@ class EntryExporter(private val repository: NotificationRepository, private val 
       ExportFormat.Csv -> writer.write(CSV_HEADER.joinToString(",") + "\r\n")
     }
     while (true) {
-      val batch = repository.entriesForExport(packageName, afterId, BATCH_SIZE)
+      val batch = repository.entriesForExport(packages, afterId, BATCH_SIZE)
       if (batch.isEmpty()) break
       for (item in batch) {
         when (format) {

@@ -152,7 +152,8 @@ fun TimelineScreen(
     snackbar = snackbar,
     onQueryChange = viewModel::onQueryChange,
     onSwipedOnlyChange = viewModel::onSwipedOnlyChange,
-    onAppFilter = viewModel::onAppFilter,
+    onAppToggled = viewModel::onAppToggled,
+    onAppFilterCleared = viewModel::onAppFilterCleared,
     onOpenEntry = onOpenEntry,
     onOpenApps = onOpenApps,
     onOpenSettings = onOpenSettings,
@@ -176,7 +177,8 @@ fun TimelineContent(
   snackbar: SnackbarHostState,
   onQueryChange: (String) -> Unit,
   onSwipedOnlyChange: (Boolean) -> Unit,
-  onAppFilter: (String?) -> Unit,
+  onAppToggled: (String) -> Unit,
+  onAppFilterCleared: () -> Unit,
   onOpenEntry: (Long) -> Unit,
   onOpenApps: () -> Unit,
   onOpenSettings: () -> Unit,
@@ -204,7 +206,7 @@ fun TimelineContent(
           IconButton(onClick = onOpenSettings) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
           }
-          if (state.packageName != null) AppMenu(onExport, onIgnore, onDelete)
+          if (state.packages.isNotEmpty()) AppMenu(single = state.singlePackage != null, onExport, onIgnore, onDelete)
         },
       )
     },
@@ -215,7 +217,8 @@ fun TimelineContent(
       padding = padding,
       onQueryChange = onQueryChange,
       onSwipedOnlyChange = onSwipedOnlyChange,
-      onAppFilter = onAppFilter,
+      onAppToggled = onAppToggled,
+      onAppFilterCleared = onAppFilterCleared,
       appPicker = onBack == null,
       onOpenEntry = onOpenEntry,
       hint = hint,
@@ -226,15 +229,17 @@ fun TimelineContent(
 }
 
 @Composable
-private fun AppMenu(onExport: () -> Unit, onIgnore: () -> Unit, onDelete: () -> Unit) {
+private fun AppMenu(single: Boolean, onExport: () -> Unit, onIgnore: () -> Unit, onDelete: () -> Unit) {
   var open by remember { mutableStateOf(false) }
   IconButton(onClick = { open = true }) {
     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
   }
   DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
-    DropdownMenuItem(text = { Text(stringResource(R.string.export_app)) }, onClick = { open = false; onExport() })
-    DropdownMenuItem(text = { Text(stringResource(R.string.ignore_app)) }, onClick = { open = false; onIgnore() })
-    DropdownMenuItem(text = { Text(stringResource(R.string.delete_app_history)) }, onClick = { open = false; onDelete() })
+    DropdownMenuItem(text = { Text(stringResource(if (single) R.string.export_app else R.string.export_filtered)) }, onClick = { open = false; onExport() })
+    if (single) {
+      DropdownMenuItem(text = { Text(stringResource(R.string.ignore_app)) }, onClick = { open = false; onIgnore() })
+      DropdownMenuItem(text = { Text(stringResource(R.string.delete_app_history)) }, onClick = { open = false; onDelete() })
+    }
   }
 }
 
@@ -270,7 +275,8 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 private fun FilterRow(
   state: TimelineUiState,
   onSwipedOnlyChange: (Boolean) -> Unit,
-  onAppFilter: (String?) -> Unit,
+  onAppToggled: (String) -> Unit,
+  onAppFilterCleared: () -> Unit,
   appPicker: Boolean,
   modifier: Modifier = Modifier,
 ) {
@@ -285,19 +291,10 @@ private fun FilterRow(
       leadingIcon = if (state.swipedOnly) ({ Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
     )
     if (appPicker && state.apps.isNotEmpty()) {
-      var open by remember { mutableStateOf(false) }
-      Box {
-        FilterChip(
-          selected = state.packageName != null,
-          onClick = { open = true },
-          label = { Text(state.appLabel ?: stringResource(R.string.filter_app)) },
-        )
-        DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
-          DropdownMenuItem(text = { Text(stringResource(R.string.filter_all_apps)) }, onClick = { open = false; onAppFilter(null) })
-          state.apps.forEach { app ->
-            DropdownMenuItem(text = { Text(app.appLabel) }, onClick = { open = false; onAppFilter(app.packageName) })
-          }
-        }
+      var picking by rememberSaveable { mutableStateOf(false) }
+      AppFilterChips(state, onAppToggled, onOpenPicker = { picking = true })
+      if (picking && !LocalAppLocked.current) {
+        AppFilterSheet(state.apps, state.packages, onAppToggled, onAppFilterCleared, onDismiss = { picking = false })
       }
     }
   }
@@ -310,7 +307,8 @@ private fun EntryList(
   padding: PaddingValues,
   onQueryChange: (String) -> Unit,
   onSwipedOnlyChange: (Boolean) -> Unit,
-  onAppFilter: (String?) -> Unit,
+  onAppToggled: (String) -> Unit,
+  onAppFilterCleared: () -> Unit,
   appPicker: Boolean,
   onOpenEntry: (Long) -> Unit,
   hint: KeepAliveHint,
@@ -326,7 +324,7 @@ private fun EntryList(
   val sides = PaddingValues(top = padding.calculateTopPadding(), start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction))
   Column(Modifier.fillMaxSize().padding(sides).consumeWindowInsets(padding).imePadding()) {
     SearchField(state.query, onQueryChange)
-    FilterRow(state, onSwipedOnlyChange, onAppFilter, appPicker)
+    FilterRow(state, onSwipedOnlyChange, onAppToggled, onAppFilterCleared, appPicker)
     LazyColumn(
       state = listState,
       modifier = Modifier.weight(1f).fillMaxWidth(),
