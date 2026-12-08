@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- Only the window background before Compose draws. -->
     <style name="Theme.Unswipe" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

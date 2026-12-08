@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
       UnswipeTheme {
         // Placeholder until the UI lands in phase 4.
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-          Box(contentAlignment = Alignment.Center) { Text(stringResource(R.string.app_name)) }
+          Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.app_name)) }
         }
       }
     }
