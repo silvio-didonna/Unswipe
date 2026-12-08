@@ -69,6 +69,8 @@ Gradle version catalog (`gradle/libs.versions.toml`), AGP 9.
 - Build: `./gradlew assembleDebug`
 - Unit tests: `./gradlew testDebugUnitTest`
 - Lint: `./gradlew lint`
+- Screenshots (Roborazzi, JVM, references in `app/src/test/screenshots`): verify with `./gradlew verifyRoborazziDebug`
+  (CI does this); after an intended UI change re-record with `./gradlew recordRoborazziDebug` and commit the images.
 - Instrumented tests (needs a device): `./gradlew connectedDebugAndroidTest`
 - Device: `android emulator`, `android layout`, `android screen`
 
