@@ -10,6 +10,16 @@ First release (versionCode 100), distributed as a signed APK on GitHub Releases 
 
 ### Added
 
+- The listener reconnects after an app update: a non-exported `MY_PACKAGE_REPLACED`
+  receiver asks the system to rebind when notification access is granted. It adds
+  no permission.
+- The "recording stopped" banner explains, when access is on but the listener is
+  not connected, to turn Unswipe off and on in the notification access settings.
+- Privacy is stated up front: the README, onboarding and store descriptions say
+  the app does not request internet permission, and Settings has a Privacy section
+  (no internet permission, history stored only on this device and encrypted, no
+  analytics).
+
 - Notification history: every posted notification is saved with its app, title,
   text, long text, post time, channel and category. Identical and progress-only
   updates do not create a new entry.

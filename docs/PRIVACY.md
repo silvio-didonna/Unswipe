@@ -5,8 +5,8 @@ Last updated: Unreleased (version 0.1.0). Applies to the Unswipe app
 may follow later).
 
 **Short version:** Unswipe saves your notifications on your phone, encrypted,
-and sends them nowhere. It has no network permission, no analytics, no ads and
-no account.
+and sends them nowhere. It works fully offline: it has no internet permission, no analytics, no ads
+and no account.
 
 ## What Unswipe stores
 
@@ -97,7 +97,9 @@ stays in the app, and recording stops until you turn access back on.
 
 Unswipe requests only `USE_BIOMETRIC` (for the optional Lock), plus
 `USE_FINGERPRINT`, which the biometric library adds on Android 8.x. Notification
-access is the system setting described above, not a manifest permission. There
+access is the system setting described above, not a manifest permission. After
+an app update Unswipe also receives the system's "my package replaced" broadcast,
+sent only to Unswipe, to reconnect to notifications; it needs no permission. There
 is no network, storage, contacts, location, microphone or camera permission.
 
 ## Children

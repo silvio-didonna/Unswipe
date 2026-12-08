@@ -10,7 +10,7 @@ Data safety answers are in [data-safety.md](data-safety.md); the policy is in
 | Field | Value |
 |---|---|
 | App name (max 30) | Unswipe: Notification History |
-| Short description (max 80) | Offline, encrypted history of your notifications. Search, filter and export. |
+| Short description (max 80) | Offline, encrypted history of your notifications. No internet permission. |
 | Full description (max 4000) | Same text as `fastlane/metadata/android/en-US/full_description.txt` (2.4k characters; keep the two in sync) |
 | App category | Tools (alternative: Productivity). Type: App, free, no ads, no in-app purchases |
 | Contact email | Required by the Console and not stored in this public repo: the owner enters it in the Console |

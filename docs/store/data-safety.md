@@ -55,7 +55,7 @@ The table below is a manual read of the same areas.
 
 | Domain | Manual finding |
 |---|---|
-| Permissions and APIs hygiene | Only `USE_BIOMETRIC` requested; `<queries>` instead of `QUERY_ALL_PACKAGES`; no storage, boot, foreground service or network permissions. Listener service is `exported="true"` but protected by `BIND_NOTIFICATION_LISTENER_SERVICE`, which only the system holds. The launcher activity is exported as required |
+| Permissions and APIs hygiene | Only `USE_BIOMETRIC` requested; `<queries>` instead of `QUERY_ALL_PACKAGES`; no storage, boot, foreground service or network permissions. A non-exported receiver for `MY_PACKAGE_REPLACED` (sent only to this app) reconnects the listener after an update and adds no permission. Listener service is `exported="true"` but protected by `BIND_NOTIFICATION_LISTENER_SERVICE`, which only the system holds. The launcher activity is exported as required |
 | Data safety and privacy | No data leaves the device; matches the answers above. Disclosure screen exists. See open issues |
 | User account and identity | No accounts, sign-in or demo credentials; nothing to provide to reviewers except instructions to grant notification access |
 

@@ -1,1 +1,1 @@
-Offline, encrypted history of your notifications. Search, filter and export.
+Offline, encrypted history of your notifications. No internet permission.

@@ -1,4 +1,4 @@
-Unswipe keeps a history of the notifications your phone receives, so you can read one again after you swipe it away. Everything stays on your device.
+Unswipe keeps a history of the notifications your phone receives, so you can read one again after you swipe it away. Everything stays on your device, encrypted. Unswipe does not request internet permission, so the app cannot connect to the network.
 
 What it does
 - Saves each notification: app, title, text, long text, time, and the labels of its buttons.
