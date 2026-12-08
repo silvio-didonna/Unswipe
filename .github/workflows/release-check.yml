@@ -11,6 +11,7 @@ permissions:
 jobs:
   release-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6  # v6.0.3+ supports SHA-256 repositories
 
@@ -26,7 +27,7 @@ jobs:
         run: ./gradlew assembleRelease lint
 
       - name: Check merged release manifest permissions
-        run: scripts/check-release-manifest.sh
+        run: scripts/check-release-manifest.sh app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
 
       - name: Upload reports
         if: failure()

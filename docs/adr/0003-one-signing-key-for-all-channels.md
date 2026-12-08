@@ -15,7 +15,7 @@ same key is registered for Android developer verification.
 ## Consequences
 
 The key must be backed up safely and never committed; losing it blocks all
-updates on every channel. Builds must stay reproducible.
+updates on every channel. Builds should stay reproducible; today they are not (R8), see the status update below.
 
 ## Status update (first release)
 

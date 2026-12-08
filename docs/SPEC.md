@@ -1,6 +1,6 @@
 # Unswipe — Functional spec (MVP)
 
-Status: draft, to confirm before phase 2. Settled choices live in
+Status: current. Settled choices live in
 [DECISIONS.md](DECISIONS.md).
 
 ## Platform
@@ -94,7 +94,7 @@ Special access, not a manifest permission:
   onboarding screen that explains why and links there. If access is revoked
   or the listener stops, history stays browsable and a banner offers to
   re-enable recording. Covered (and, if Play is added, declared in the Play
-  Data safety form) by by an in-app prominent disclosure.
+  Data safety form) by an in-app prominent disclosure.
 
 Avoided on purpose:
 - `INTERNET`, `ACCESS_NETWORK_STATE`: no network.
