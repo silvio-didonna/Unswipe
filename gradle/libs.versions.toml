@@ -7,6 +7,11 @@ androidxCore = "1.19.1"
 androidxLifecycle = "2.11.1"
 androidxActivity = "1.13.0"
 androidxComposeBom = "2026.12.00"
+room = "2.8.5"
+androidxSqlite = "2.7.0"
+sqlcipher = "4.21.0"
+junit = "4.13.2"
+coroutines = "1.11.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -17,6 +22,21 @@ androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+
+# Room 2.x, not 3.x: SQLCipher plugs in through SupportSQLiteOpenHelper (SupportOpenHelperFactory).
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+# Coroutines/Flow support for DAOs.
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+# Generates the DAO/database code and exports the schema (via KSP).
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+# SupportSQLite interfaces that SupportOpenHelperFactory implements.
+androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
+# Encrypted SQLite (ADR 0001); the maintained successor of android-database-sqlcipher.
+sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }
+# Unit tests (JVM) for repository, retention and key handling.
+junit = { module = "junit:junit", version.ref = "junit" }
+# runTest for suspend functions and Flow in unit tests.
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
