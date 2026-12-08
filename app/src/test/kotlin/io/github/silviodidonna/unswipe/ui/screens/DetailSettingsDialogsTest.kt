@@ -26,7 +26,9 @@ import io.github.silviodidonna.unswipe.ui.detail.DetailContent
 import io.github.silviodidonna.unswipe.ui.detail.DetailUiState
 import io.github.silviodidonna.unswipe.ui.lock.LockScreen
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
+import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
+import io.github.silviodidonna.unswipe.ui.recording.bannerMessage
 import io.github.silviodidonna.unswipe.ui.settings.SettingsContent
 import io.github.silviodidonna.unswipe.ui.settings.SettingsUiState
 import org.junit.Assert.assertEquals
@@ -222,6 +224,17 @@ class DetailSettingsDialogsTest {
     settings(SettingsUiState(), onPrivacyPolicy = { opened = true })
     rule.onNodeWithText(str(R.string.privacy_policy_open)).performScrollTo().performClick()
     assertEquals(true, opened)
+  }
+
+  @Test fun settingsShowPrivacyFacts() {
+    settings(SettingsUiState())
+    listOf(R.string.settings_privacy_no_internet, R.string.settings_privacy_on_device, R.string.settings_privacy_no_analytics)
+      .forEach { rule.onNodeWithText(str(it)).performScrollTo().assertExists() }
+  }
+
+  @Test fun disconnectedBannerExplainsToggling() {
+    rule.setContent { TestTheme { RecordingStoppedBanner(onTurnOn = {}, message = RecordingState.Disconnected.bannerMessage) } }
+    rule.onNodeWithText(str(R.string.recording_disconnected)).assertExists()
   }
 
   @Test fun recordingStoppedBannerTurnsRecordingOn() {

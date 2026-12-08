@@ -13,10 +13,12 @@ import io.github.silviodidonna.unswipe.data.capture.Housekeeping
 import io.github.silviodidonna.unswipe.data.retention.RetentionCleaner
 import io.github.silviodidonna.unswipe.service.ListenerStatus
 import io.github.silviodidonna.unswipe.service.RecordingEnvironment
+import io.github.silviodidonna.unswipe.R
 import io.github.silviodidonna.unswipe.ui.recording.KeepAliveHint
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingViewModel
 import io.github.silviodidonna.unswipe.ui.recording.keepAliveHint
+import io.github.silviodidonna.unswipe.ui.recording.bannerMessage
 import io.github.silviodidonna.unswipe.ui.recording.recordingState
 import io.github.silviodidonna.unswipe.ui.recording.showBanner
 import java.nio.file.Files
@@ -68,6 +70,8 @@ class RecordingViewModelTest {
   @Test fun stateTable() {
     assertEquals(RecordingState.Onboarding, recordingState(false, false, false))
     assertEquals(RecordingState.AccessOff, recordingState(false, false, true))
+    assertEquals(R.string.recording_disconnected, RecordingState.Disconnected.bannerMessage)
+    assertEquals(R.string.recording_stopped, RecordingState.AccessOff.bannerMessage)
     assertEquals(RecordingState.Disconnected, recordingState(true, false, false))
     assertEquals(RecordingState.Active, recordingState(true, true, false))
     assertTrue(RecordingState.AccessOff.showBanner && RecordingState.Disconnected.showBanner)

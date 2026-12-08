@@ -40,6 +40,7 @@ import io.github.silviodidonna.unswipe.ui.common.openPrivacyPolicy
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
+import io.github.silviodidonna.unswipe.ui.recording.bannerMessage
 import io.github.silviodidonna.unswipe.ui.recording.RecordingViewModel
 import io.github.silviodidonna.unswipe.ui.recording.showBanner
 import io.github.silviodidonna.unswipe.ui.theme.UnswipeTheme
@@ -96,6 +97,7 @@ class MainActivity : FragmentActivity() {
                 if (state.showBanner) {
                   RecordingStoppedBanner(
                     onTurnOn = ::openAccessSettings,
+                    message = state.bannerMessage,
                     modifier = Modifier.background(MaterialTheme.colorScheme.errorContainer).statusBarsPadding(),
                   )
                 }

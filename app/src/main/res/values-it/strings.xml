@@ -1,12 +1,17 @@
 <resources>
     <string name="app_name">Unswipe</string>
-    <string name="onboarding_title">Conserva la cronologia delle notifiche</string>
+    <string name="onboarding_title">Conserva la cronologia delle notifiche, offline e privata</string>
     <string name="onboarding_continue">Vai alle Impostazioni</string>
     <string name="onboarding_decline">Non ora</string>
     <string name="privacy_policy">Informativa sulla privacy</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_no_internet">Nessun permesso internet: l\'app non può connettersi alla rete.</string>
+    <string name="settings_privacy_on_device">La cronologia è salvata solo su questo dispositivo, cifrata.</string>
+    <string name="settings_privacy_no_analytics">Nessuna analisi d\'uso, pubblicità o segnalazione di crash.</string>
     <string name="privacy_policy_open">Leggi l\'informativa sulla privacy</string>
     <string name="privacy_policy_unavailable">Nessuna app trovata per aprire l\'informativa sulla privacy</string>
     <string name="recording_stopped">La registrazione è ferma. Le nuove notifiche non vengono salvate.</string>
+    <string name="recording_disconnected">L\'accesso è attivo ma Unswipe non è collegata. Apri le impostazioni e disattiva e riattiva Unswipe.</string>
     <string name="recording_turn_on">Attiva</string>
 
     <string name="back">Indietro</string>
@@ -103,7 +108,7 @@
     <string name="lock_unlock">Sblocca</string>
     <string name="lock_needs_screen_lock">Imposta prima un blocco schermo o un\'impronta nelle impostazioni di sistema, poi attiva il Blocco.</string>
     <string name="onboarding_point_reads">Legge nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.</string>
-    <string name="onboarding_point_private">Resta cifrato su questo dispositivo. Nessun accesso alla rete, non condivide nulla.</string>
+    <string name="onboarding_point_private">Resta su questo dispositivo, cifrata. Unswipe non richiede il permesso internet e non ha analisi d\'uso né pubblicità.</string>
     <string name="onboarding_point_retention">Conservato 30 giorni per impostazione predefinita. Cambialo in Impostazioni o conserva tutto.</string>
     <string name="onboarding_point_export">Esportato solo se lo richiedi. Un file esportato non è cifrato e sei tu a scegliere dove va.</string>
     <string name="onboarding_footer">Serve l\'accesso alle notifiche per rileggerne una dopo averla rimossa. Puoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche; la cronologia salvata resta nell\'app.</string>
