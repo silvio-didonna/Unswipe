@@ -46,7 +46,9 @@ Gradle version catalog (`gradle/libs.versions.toml`), AGP 9.
    (androidx.biometric, with device credential fallback). Check the current
    SQLCipher and Room integration docs before wiring it.
 6. Least permissions. The only `uses-permission` allowed is `USE_BIOMETRIC`
-   (plus `USE_FINGERPRINT`, which androidx.biometric adds for API < 28).
+   (plus `USE_FINGERPRINT`, which androidx.biometric adds for API < 28). The merged manifest also
+   carries `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, a signature-level permission androidx.core
+   defines for the app itself (protects internal receivers before Android 13): keep it, it grants nothing.
    Notification access comes from `BIND_NOTIFICATION_LISTENER_SERVICE` on the
    service, which is not a requested permission. Do not add `INTERNET`,
    `QUERY_ALL_PACKAGES` (use a `<queries>` launcher intent instead),
