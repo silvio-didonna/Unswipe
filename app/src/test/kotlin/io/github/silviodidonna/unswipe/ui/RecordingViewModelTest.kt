@@ -12,11 +12,15 @@ import io.github.silviodidonna.unswipe.data.entry
 import io.github.silviodidonna.unswipe.data.capture.Housekeeping
 import io.github.silviodidonna.unswipe.data.retention.RetentionCleaner
 import io.github.silviodidonna.unswipe.service.ListenerStatus
+import io.github.silviodidonna.unswipe.service.FALLBACK_FIRST_DELAY_MILLIS
+import io.github.silviodidonna.unswipe.service.FALLBACK_RETRY_MILLIS
 import io.github.silviodidonna.unswipe.service.RecordingEnvironment
+import io.github.silviodidonna.unswipe.R
 import io.github.silviodidonna.unswipe.ui.recording.KeepAliveHint
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingViewModel
 import io.github.silviodidonna.unswipe.ui.recording.keepAliveHint
+import io.github.silviodidonna.unswipe.ui.recording.bannerMessage
 import io.github.silviodidonna.unswipe.ui.recording.recordingState
 import io.github.silviodidonna.unswipe.ui.recording.showBanner
 import java.nio.file.Files
@@ -38,8 +42,10 @@ import org.junit.Test
 
 class FakeEnvironment(var granted: Boolean = false, override var onboardingDone: Boolean = false) : RecordingEnvironment {
   var rebinds = 0
+  var restarts = 0
   override fun accessGranted() = granted
   override fun requestRebind() { rebinds++ }
+  override fun restartListenerComponent() { restarts++ }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,15 +65,28 @@ class RecordingViewModelTest {
   private val clock = MutableClock(0)
   private val settings = FakeSettingsRepository()
 
-  private fun viewModel(): RecordingViewModel {
+  private val gate = StartupGate()
+
+  private fun viewModel(startupGate: StartupGate = gate): RecordingViewModel {
     val repo = NotificationRepository(dao, FakeIgnoredAppDao())
     val housekeeping = Housekeeping(RetentionCleaner(repo, FakeRetentionStore(), clock), repo, AttachmentStore(root, XorKeyWrapper()), FakeCaptureSettings(), clock)
-    return RecordingViewModel(env, status, housekeeping, repo, settings, clock)
+    return RecordingViewModel(env, status, housekeeping, repo, settings, clock, startupGate)
+  }
+
+  @Test fun onboardingOpensTheStartupGateOtherStatesDoNot() {
+    viewModel()
+    assertFalse(gate.keepSplash(0))
+    env.onboardingDone = true
+    val other = StartupGate()
+    viewModel(other)
+    assertTrue(other.keepSplash(0))
   }
 
   @Test fun stateTable() {
     assertEquals(RecordingState.Onboarding, recordingState(false, false, false))
     assertEquals(RecordingState.AccessOff, recordingState(false, false, true))
+    assertEquals(R.string.recording_disconnected, RecordingState.Disconnected.bannerMessage)
+    assertEquals(R.string.recording_stopped, RecordingState.AccessOff.bannerMessage)
     assertEquals(RecordingState.Disconnected, recordingState(true, false, false))
     assertEquals(RecordingState.Active, recordingState(true, true, false))
     assertTrue(RecordingState.AccessOff.showBanner && RecordingState.Disconnected.showBanner)
@@ -97,6 +116,41 @@ class RecordingViewModelTest {
     status.setConnected(true)
     runCurrent()
     assertEquals(RecordingState.Active, vm.state.value)
+  }
+
+  @Test fun restartsComponentAfterDelayThenEvery30sMax3WhileDisconnected() = runTest {
+    env.granted = true
+    val vm = viewModel()
+    vm.state.launchIn(backgroundScope)
+    runCurrent()
+    assertEquals(0, env.restarts)
+    advanceTimeBy(FALLBACK_FIRST_DELAY_MILLIS + 1)
+    assertEquals(1, env.restarts)
+    advanceTimeBy(FALLBACK_RETRY_MILLIS)
+    assertEquals(2, env.restarts)
+    advanceTimeBy(FALLBACK_RETRY_MILLIS * 5)
+    assertEquals(3, env.restarts)
+  }
+
+  @Test fun revokingAccessCancelsTheFallback() = runTest {
+    env.granted = true
+    val vm = viewModel()
+    vm.state.launchIn(backgroundScope)
+    runCurrent()
+    env.granted = false
+    vm.refresh()
+    advanceTimeBy(FALLBACK_FIRST_DELAY_MILLIS + FALLBACK_RETRY_MILLIS * 3)
+    assertEquals(0, env.restarts)
+  }
+
+  @Test fun connectingCancelsTheFallback() = runTest {
+    env.granted = true
+    val vm = viewModel()
+    vm.state.launchIn(backgroundScope)
+    runCurrent()
+    status.setConnected(true)
+    advanceTimeBy(FALLBACK_FIRST_DELAY_MILLIS + FALLBACK_RETRY_MILLIS * 3)
+    assertEquals(0, env.restarts)
   }
 
   @Test fun connectingDuringGraceNeverShowsDisconnected() = runTest {

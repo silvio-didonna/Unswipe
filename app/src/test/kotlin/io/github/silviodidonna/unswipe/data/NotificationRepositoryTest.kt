@@ -1,8 +1,12 @@
 package io.github.silviodidonna.unswipe.data
 
+import androidx.paging.PagingData
+import androidx.paging.testing.asSnapshot
 import io.github.silviodidonna.unswipe.data.db.AppSummary
+import io.github.silviodidonna.unswipe.data.db.EntryEntity
 import io.github.silviodidonna.unswipe.data.db.MessageEntity
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -121,30 +125,43 @@ class NotificationRepositoryTest {
     assertEquals(emptyList<Any>(), dao.attachments)
   }
 
+  private suspend fun Flow<PagingData<EntryEntity>>.keys() = asSnapshot().map { it.notificationKey }
+
   @Test fun filterByApp() = runTest {
     repo.insert(entry(key = "a", pkg = "p1"))
     repo.insert(entry(key = "b", pkg = "p2"))
-    assertEquals(listOf("p2"), repo.observeEntries("p2").first().map { it.packageName })
-    assertEquals(2, repo.observeEntries().first().size)
+    assertEquals(listOf("b"), repo.entries(packages = setOf("p2")).keys())
+    assertEquals(2, repo.entries().keys().size)
+  }
+
+  @Test fun filterBySeveralAppsKeepsNewestFirst() = runTest {
+    repo.insert(entry(key = "a", pkg = "p1", time = 1))
+    repo.insert(entry(key = "b", pkg = "p2", time = 2))
+    repo.insert(entry(key = "c", pkg = "p3", time = 3))
+    repo.insert(entry(key = "d", pkg = "p1", time = 4))
+    assertEquals(listOf("d", "b", "a"), repo.entries(packages = setOf("p1", "p2")).keys())
+    assertEquals(4, repo.entries(packages = emptySet()).keys().size)
   }
 
   @Test fun searchSendsSafeQueryAndBlankListsAll() = runTest {
     repo.insert(entry())
-    repo.search("""hel "lo""", "p").first()
+    repo.entries("""hel "lo""", setOf("p")).keys()
     assertEquals("\"hel*\" \"lo*\"", dao.lastFtsQuery)
-    assertEquals(1, repo.search("  ").first().size)
+    assertEquals(1, repo.entries("  ").keys().size)
   }
 
-  @Test fun limitKeepsNewestAndSwipedOnlyFilters() = runTest {
+  @Test fun newestFirstAndSwipedOnlyFilters() = runTest {
     repo.insert(entry(key = "a", time = 1))
     repo.insert(entry(key = "b", time = 3))
     repo.insert(entry(key = "c", time = 2))
     repo.recordRemoval("a", 9, RemovalReason.Swiped)
     repo.recordRemoval("b", 9, RemovalReason.Cancelled)
-    assertEquals(listOf("b", "c"), repo.observeEntries(limit = 2).first().map { it.notificationKey })
-    assertEquals(listOf("a"), repo.observeEntries(swipedOnly = true).first().map { it.notificationKey })
-    repo.search("x", "p", swipedOnly = true, limit = 7).first()
-    assertEquals(Triple<String?, Boolean, Int>("p", true, 7), dao.lastSearch)
+    assertEquals(listOf("b", "c", "a"), repo.entries().keys())
+    assertEquals(listOf("a"), repo.entries(swipedOnly = true).keys())
+    repo.entries("x", setOf("p", "q"), swipedOnly = true).keys()
+    assertEquals(Triple(false, listOf("p", "q"), true), dao.lastSearch)
+    repo.entries("x").keys()
+    assertEquals(Triple(true, emptyList<String>(), false), dao.lastSearch)
   }
 
   @Test fun observeEntryEmitsNullAfterDelete() = runTest {
@@ -187,11 +204,12 @@ class NotificationRepositoryTest {
     val a = repo.insert(entry(key = "a"), listOf(msg("one")))!!
     val b = repo.insert(entry(key = "b", pkg = "other"))!!
     repo.addAttachment(a, "a.bin")
-    val first = repo.entriesForExport(null, 0, 1).single()
+    val first = repo.entriesForExport(emptySet(), 0, 1).single()
     assertEquals(listOf("one"), first.messages.map { it.text })
     assertEquals(listOf("a.bin"), first.attachments.map { it.fileName })
-    assertEquals(b, repo.entriesForExport(null, a, 10).single().entry.id)
-    assertEquals(emptyList<Any>(), repo.entriesForExport("nope", 0, 10))
+    assertEquals(b, repo.entriesForExport(emptySet(), a, 10).single().entry.id)
+    assertEquals(emptyList<Any>(), repo.entriesForExport(setOf("nope"), 0, 10))
+    assertEquals(listOf(a, b), repo.entriesForExport(setOf("nope", "other", "com.example.chat"), 0, 10).map { it.entry.id })
   }
 
   @Test fun orphanFilesAreOnDiskButNotReferenced() = runTest {

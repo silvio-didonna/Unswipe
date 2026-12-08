@@ -92,14 +92,18 @@ private fun PrivacyPoint(icon: ImageVector, @StringRes text: Int, modifier: Modi
 }
 
 @Composable
-fun RecordingStoppedBanner(onTurnOn: () -> Unit, modifier: Modifier = Modifier) {
+fun RecordingStoppedBanner(
+  onTurnOn: () -> Unit,
+  modifier: Modifier = Modifier,
+  @StringRes message: Int = R.string.recording_stopped,
+) {
   Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.errorContainer) {
     Row(
       modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        stringResource(R.string.recording_stopped),
+        stringResource(message),
         modifier = Modifier.weight(1f),
         color = MaterialTheme.colorScheme.onErrorContainer,
       )

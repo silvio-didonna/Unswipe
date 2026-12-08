@@ -38,7 +38,7 @@ class AppsViewModel @Inject constructor(
   }
 
   fun export(packageName: String, format: ExportFormat, discard: () -> Unit = {}, open: () -> OutputStream?) {
-    viewModelScope.launch { message.value = exporter.exportTo(format, packageName, discard, open) }
+    viewModelScope.launch { message.value = exporter.exportTo(format, setOf(packageName), discard, open) }
   }
 
   fun messageShown() {

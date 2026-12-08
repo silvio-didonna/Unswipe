@@ -95,6 +95,7 @@ ksp {
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.core.ktx)
+  implementation(libs.androidx.core.splashscreen)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.activity.compose)
@@ -112,6 +113,9 @@ dependencies {
 
   implementation(libs.room.runtime)
   implementation(libs.room.ktx)
+  implementation(libs.room.paging)
+  implementation(libs.androidx.paging.runtime)
+  implementation(libs.androidx.paging.compose)
   ksp(libs.room.compiler)
   implementation(libs.androidx.sqlite)
   implementation(libs.sqlcipher.android)
@@ -119,6 +123,7 @@ dependencies {
 
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.androidx.paging.testing)
 
   testImplementation(libs.robolectric)
   testImplementation(libs.androidx.test.ext.junit)

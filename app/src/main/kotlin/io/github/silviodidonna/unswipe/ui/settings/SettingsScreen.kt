@@ -236,7 +236,10 @@ fun SettingsContent(
           headlineContent = { Text(stringResource(R.string.export_all)) },
         )
       }
-      SectionCard(stringResource(R.string.privacy_policy)) {
+      SectionCard(stringResource(R.string.settings_privacy)) {
+        for (text in listOf(R.string.settings_privacy_no_internet, R.string.settings_privacy_on_device, R.string.settings_privacy_no_analytics)) {
+          ListItem(colors = transparentListItemColors(), headlineContent = { Text(stringResource(text)) })
+        }
         ListItem(
           modifier = Modifier.clickable(onClick = onPrivacyPolicy),
           colors = transparentListItemColors(),

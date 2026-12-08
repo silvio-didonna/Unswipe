@@ -8,6 +8,8 @@ import io.github.silviodidonna.unswipe.data.capture.Housekeeping
 import io.github.silviodidonna.unswipe.data.settings.SettingsRepository
 import io.github.silviodidonna.unswipe.service.ListenerStatus
 import io.github.silviodidonna.unswipe.service.RecordingEnvironment
+import io.github.silviodidonna.unswipe.service.restartListenerUntilConnected
+import io.github.silviodidonna.unswipe.ui.StartupGate
 import java.time.Clock
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -15,8 +17,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,7 +31,9 @@ class RecordingViewModel @Inject constructor(
   repository: NotificationRepository,
   private val settings: SettingsRepository,
   private val clock: Clock,
+  startupGate: StartupGate,
 ) : ViewModel() {
+  private var restarts = 0 // per ViewModel, which lives as long as the process in practice
   private val granted = MutableStateFlow(env.accessGranted())
   private val onboardingDone = MutableStateFlow(env.onboardingDone)
 
@@ -57,6 +61,8 @@ class RecordingViewModel @Inject constructor(
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeepAliveHint.None)
 
   init {
+    // Onboarding is shown instead of the timeline, so no first page will ever arrive: do not hold the splash.
+    if (state.value == RecordingState.Onboarding) startupGate.markReady()
     // Retention and orphan cleanup also run on app start (ADR 0002).
     viewModelScope.launch {
       delay(CONNECT_GRACE_MILLIS)
@@ -72,7 +78,12 @@ class RecordingViewModel @Inject constructor(
       }
     }
     viewModelScope.launch {
-      combine(granted, status.connected) { g, c -> g && !c }.filter { it }.collect { env.requestRebind() }
+      // collectLatest cancels the fallback as soon as the listener connects or access is revoked.
+      combine(granted, status.connected) { g, c -> g && !c }.collectLatest { needsRebind ->
+        if (!needsRebind) return@collectLatest
+        env.requestRebind()
+        restartListenerUntilConnected({ status.connected.value }, env::restartListenerComponent, { restarts }, { restarts++ })
+      }
     }
   }
 
@@ -102,6 +113,7 @@ class RecordingViewModel @Inject constructor(
   }
 
   companion object {
-    const val CONNECT_GRACE_MILLIS = 3_000L
+    // The system binds the listener ~7 s after a cold start (measured on a release build); 15 s leaves a margin.
+    const val CONNECT_GRACE_MILLIS = 15_000L
   }
 }

@@ -100,7 +100,7 @@ class SettingsViewModel @Inject constructor(
   }
 
   fun export(format: ExportFormat, discard: () -> Unit = {}, open: () -> OutputStream?) {
-    viewModelScope.launch { message.value = exporter.exportTo(format, null, discard, open) }
+    viewModelScope.launch { message.value = exporter.exportTo(format, emptySet(), discard, open) }
   }
 
   fun messageShown() {

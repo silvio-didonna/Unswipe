@@ -32,7 +32,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.silviodidonna.unswipe.ui.common.AppIcon
 import io.github.silviodidonna.unswipe.ui.common.LargeBar
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -74,6 +73,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import io.github.silviodidonna.unswipe.R
 import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
@@ -103,6 +107,9 @@ fun TimelineScreen(
 ) {
   val viewModel = hiltViewModel<TimelineViewModel, TimelineViewModel.Factory>(creationCallback = { it.create(route) })
   val state by viewModel.state.collectAsStateWithLifecycle()
+  val items = viewModel.items.collectAsLazyPagingItems()
+  val firstPageLoaded = items.loadState.refresh !is LoadState.Loading
+  LaunchedEffect(firstPageLoaded) { if (firstPageLoaded) viewModel.onFirstPageLoaded() }
   val snackbar = remember { SnackbarHostState() }
   MessageEffect(state.message, snackbar, viewModel::messageShown)
   val latestBack by rememberUpdatedState(onBack)
@@ -141,11 +148,12 @@ fun TimelineScreen(
   }
   TimelineContent(
     state = state,
+    items = items,
     snackbar = snackbar,
     onQueryChange = viewModel::onQueryChange,
     onSwipedOnlyChange = viewModel::onSwipedOnlyChange,
-    onAppFilter = viewModel::onAppFilter,
-    onLoadMore = viewModel::loadMore,
+    onAppToggled = viewModel::onAppToggled,
+    onAppFilterCleared = viewModel::onAppFilterCleared,
     onOpenEntry = onOpenEntry,
     onOpenApps = onOpenApps,
     onOpenSettings = onOpenSettings,
@@ -165,11 +173,12 @@ private enum class AppAction { Ignore, Delete }
 @Composable
 fun TimelineContent(
   state: TimelineUiState,
+  items: LazyPagingItems<TimelineItem>,
   snackbar: SnackbarHostState,
   onQueryChange: (String) -> Unit,
   onSwipedOnlyChange: (Boolean) -> Unit,
-  onAppFilter: (String?) -> Unit,
-  onLoadMore: () -> Unit,
+  onAppToggled: (String) -> Unit,
+  onAppFilterCleared: () -> Unit,
   onOpenEntry: (Long) -> Unit,
   onOpenApps: () -> Unit,
   onOpenSettings: () -> Unit,
@@ -197,19 +206,20 @@ fun TimelineContent(
           IconButton(onClick = onOpenSettings) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
           }
-          if (state.packageName != null) AppMenu(onExport, onIgnore, onDelete)
+          if (state.packages.isNotEmpty()) AppMenu(single = state.singlePackage != null, onExport, onIgnore, onDelete)
         },
       )
     },
   ) { padding ->
     EntryList(
       state = state,
+      items = items,
       padding = padding,
       onQueryChange = onQueryChange,
       onSwipedOnlyChange = onSwipedOnlyChange,
-      onAppFilter = onAppFilter,
+      onAppToggled = onAppToggled,
+      onAppFilterCleared = onAppFilterCleared,
       appPicker = onBack == null,
-      onLoadMore = onLoadMore,
       onOpenEntry = onOpenEntry,
       hint = hint,
       onOpenHint = onOpenHint,
@@ -219,15 +229,17 @@ fun TimelineContent(
 }
 
 @Composable
-private fun AppMenu(onExport: () -> Unit, onIgnore: () -> Unit, onDelete: () -> Unit) {
+private fun AppMenu(single: Boolean, onExport: () -> Unit, onIgnore: () -> Unit, onDelete: () -> Unit) {
   var open by remember { mutableStateOf(false) }
   IconButton(onClick = { open = true }) {
     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
   }
   DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
-    DropdownMenuItem(text = { Text(stringResource(R.string.export_app)) }, onClick = { open = false; onExport() })
-    DropdownMenuItem(text = { Text(stringResource(R.string.ignore_app)) }, onClick = { open = false; onIgnore() })
-    DropdownMenuItem(text = { Text(stringResource(R.string.delete_app_history)) }, onClick = { open = false; onDelete() })
+    DropdownMenuItem(text = { Text(stringResource(if (single) R.string.export_app else R.string.export_filtered)) }, onClick = { open = false; onExport() })
+    if (single) {
+      DropdownMenuItem(text = { Text(stringResource(R.string.ignore_app)) }, onClick = { open = false; onIgnore() })
+      DropdownMenuItem(text = { Text(stringResource(R.string.delete_app_history)) }, onClick = { open = false; onDelete() })
+    }
   }
 }
 
@@ -263,7 +275,8 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 private fun FilterRow(
   state: TimelineUiState,
   onSwipedOnlyChange: (Boolean) -> Unit,
-  onAppFilter: (String?) -> Unit,
+  onAppToggled: (String) -> Unit,
+  onAppFilterCleared: () -> Unit,
   appPicker: Boolean,
   modifier: Modifier = Modifier,
 ) {
@@ -278,19 +291,10 @@ private fun FilterRow(
       leadingIcon = if (state.swipedOnly) ({ Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
     )
     if (appPicker && state.apps.isNotEmpty()) {
-      var open by remember { mutableStateOf(false) }
-      Box {
-        FilterChip(
-          selected = state.packageName != null,
-          onClick = { open = true },
-          label = { Text(state.appLabel ?: stringResource(R.string.filter_app)) },
-        )
-        DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
-          DropdownMenuItem(text = { Text(stringResource(R.string.filter_all_apps)) }, onClick = { open = false; onAppFilter(null) })
-          state.apps.forEach { app ->
-            DropdownMenuItem(text = { Text(app.appLabel) }, onClick = { open = false; onAppFilter(app.packageName) })
-          }
-        }
+      var picking by rememberSaveable { mutableStateOf(false) }
+      AppFilterChips(state, onAppToggled, onOpenPicker = { picking = true })
+      if (picking && !LocalAppLocked.current) {
+        AppFilterSheet(state.apps, state.packages, onAppToggled, onAppFilterCleared, onDismiss = { picking = false })
       }
     }
   }
@@ -299,24 +303,23 @@ private fun FilterRow(
 @Composable
 private fun EntryList(
   state: TimelineUiState,
+  items: LazyPagingItems<TimelineItem>,
   padding: PaddingValues,
   onQueryChange: (String) -> Unit,
   onSwipedOnlyChange: (Boolean) -> Unit,
-  onAppFilter: (String?) -> Unit,
+  onAppToggled: (String) -> Unit,
+  onAppFilterCleared: () -> Unit,
   appPicker: Boolean,
-  onLoadMore: () -> Unit,
   onOpenEntry: (Long) -> Unit,
   hint: KeepAliveHint,
   onOpenHint: () -> Unit,
   onDismissHint: () -> Unit,
 ) {
   val listState = rememberLazyListState()
-  val loadMore by rememberUpdatedState(onLoadMore)
-  val more by rememberUpdatedState(state.hasMore)
-  val size by rememberUpdatedState(state.items.size)
-  LaunchedEffect(listState) {
-    snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-      .collect { if (more && it >= size - LOAD_MORE_THRESHOLD) loadMore() }
+  // A new filter or query is a new list: start at its top (not on first composition, which may restore the scroll position).
+  var filterSeen by remember { mutableStateOf(false) }
+  LaunchedEffect(state.query, state.packages) {
+    if (filterSeen) listState.scrollToItem(0) else filterSeen = true
   }
   val context = LocalContext.current
   val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
@@ -326,7 +329,7 @@ private fun EntryList(
   val sides = PaddingValues(top = padding.calculateTopPadding(), start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction))
   Column(Modifier.fillMaxSize().padding(sides).consumeWindowInsets(padding).imePadding()) {
     SearchField(state.query, onQueryChange)
-    FilterRow(state, onSwipedOnlyChange, onAppFilter, appPicker)
+    FilterRow(state, onSwipedOnlyChange, onAppToggled, onAppFilterCleared, appPicker)
     LazyColumn(
       state = listState,
       modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -335,7 +338,7 @@ private fun EntryList(
       if (hint != KeepAliveHint.None) {
         item(key = "keepalive", contentType = "keepalive") { KeepAliveCard(hint, onOpenHint, onDismissHint) }
       }
-      if (state.items.isEmpty()) {
+      if (items.loadState.refresh is LoadState.NotLoading && items.itemCount == 0) {
         item(key = "empty", contentType = "empty") {
           val searching = state.query.isNotBlank()
           EmptyState(
@@ -345,8 +348,8 @@ private fun EntryList(
           )
         }
       }
-      items(state.items, key = { it.key }, contentType = { it::class }) { item ->
-        when (item) {
+      items(items.itemCount, key = items.itemKey { it.key }, contentType = items.itemContentType { it::class }) { index ->
+        when (val item = items[index]) {
           is TimelineItem.Header -> Text(
             DateUtils.formatDateTime(context, item.millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR),
             style = MaterialTheme.typography.titleSmall,
@@ -354,6 +357,7 @@ private fun EntryList(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
           )
           is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), onOpenEntry)
+          null -> Unit // placeholders are disabled, so items inside the list are never null
         }
       }
     }
@@ -373,5 +377,3 @@ private fun EntryRow(entry: EntryEntity, time: String, onOpen: (Long) -> Unit, m
     },
   )
 }
-
-private const val LOAD_MORE_THRESHOLD = 10

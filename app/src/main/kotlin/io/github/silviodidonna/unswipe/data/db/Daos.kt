@@ -1,5 +1,6 @@
 package io.github.silviodidonna.unswipe.data.db
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -39,15 +40,19 @@ abstract class EntryDao {
   @Query("SELECT * FROM message WHERE entryId = :entryId ORDER BY id")
   abstract fun observeMessages(entryId: Long): Flow<List<MessageEntity>>
 
+  /**
+   * Room adds LIMIT/OFFSET and re-creates the source when the tables change. With [allApps] the [packages] are ignored
+   * (an empty list expands to `IN ()`, which SQLite accepts and never matches).
+   */
   @Query(
     """
     SELECT * FROM entry
-    WHERE (:packageName IS NULL OR packageName = :packageName)
+    WHERE (:allApps = 1 OR packageName IN (:packages))
       AND (:swipedOnly = 0 OR removalReason = 'Swiped')
-    ORDER BY postTime DESC, id DESC LIMIT :limit
+    ORDER BY postTime DESC, id DESC
     """,
   )
-  abstract fun observeEntries(packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
+  abstract fun pagedEntries(allApps: Boolean, packages: List<String>, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
 
   @Query("SELECT * FROM entry WHERE id = :id")
   abstract fun observeEntry(id: Long): Flow<EntryEntity?>
@@ -63,9 +68,9 @@ abstract class EntryDao {
 
   /** Keyset page for export: Entries with id above [afterId], oldest first. */
   @Query(
-    "SELECT * FROM entry WHERE (:packageName IS NULL OR packageName = :packageName) AND id > :afterId ORDER BY id LIMIT :limit",
+    "SELECT * FROM entry WHERE (:allApps = 1 OR packageName IN (:packages)) AND id > :afterId ORDER BY id LIMIT :limit",
   )
-  abstract suspend fun entriesAfter(packageName: String?, afterId: Long, limit: Int): List<EntryEntity>
+  abstract suspend fun entriesAfter(allApps: Boolean, packages: List<String>, afterId: Long, limit: Int): List<EntryEntity>
 
   @Query("SELECT * FROM message WHERE entryId IN (:entryIds) ORDER BY id")
   abstract suspend fun messagesOfEntries(entryIds: List<Long>): List<MessageEntity>
@@ -73,19 +78,19 @@ abstract class EntryDao {
   @Query("SELECT * FROM attachment WHERE entryId IN (:entryIds) ORDER BY id")
   abstract suspend fun attachmentsOfEntries(entryIds: List<Long>): List<AttachmentEntity>
 
-  /** [ftsQuery] must come from [FtsQuery.build]; matches Entry title/text and Message text. */
+  /** Paged like [pagedEntries]. [ftsQuery] must come from [FtsQuery.build]; matches Entry title/text and Message text. */
   @Query(
     """
     SELECT * FROM entry
-    WHERE (:packageName IS NULL OR packageName = :packageName)
+    WHERE (:allApps = 1 OR packageName IN (:packages))
       AND (:swipedOnly = 0 OR removalReason = 'Swiped')
       AND (id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH :ftsQuery)
         OR id IN (SELECT entryId FROM message
                   WHERE id IN (SELECT rowid FROM message_fts WHERE message_fts MATCH :ftsQuery)))
-    ORDER BY postTime DESC, id DESC LIMIT :limit
+    ORDER BY postTime DESC, id DESC
     """,
   )
-  abstract fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
+  abstract fun search(ftsQuery: String, allApps: Boolean, packages: List<String>, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
 
   @Query("SELECT * FROM attachment WHERE entryId = :entryId ORDER BY id")
   abstract fun observeAttachments(entryId: Long): Flow<List<AttachmentEntity>>
