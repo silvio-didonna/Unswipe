@@ -316,6 +316,11 @@ private fun EntryList(
   onDismissHint: () -> Unit,
 ) {
   val listState = rememberLazyListState()
+  // A new filter or query is a new list: start at its top (not on first composition, which may restore the scroll position).
+  var filterSeen by remember { mutableStateOf(false) }
+  LaunchedEffect(state.query, state.packages) {
+    if (filterSeen) listState.scrollToItem(0) else filterSeen = true
+  }
   val context = LocalContext.current
   val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
   // The search field and filters are pinned above the list, so scrolling never disposes them (focus, IME and query survive).

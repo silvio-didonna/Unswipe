@@ -1,6 +1,18 @@
 package io.github.silviodidonna.unswipe.ui.screens
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -73,6 +85,41 @@ class TimelineAndListsTest {
     timeline(TimelineUiState(), loading = true)
     rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
     rule.onNodeWithText(str(R.string.search_empty)).assertDoesNotExist()
+  }
+
+  // The splash gate opens when refresh is no longer Loading, so before the first page it must be Loading.
+  @Test fun beforeTheFirstPageRefreshIsLoadingAndNoEmptyStateShows() {
+    var refresh: LoadState? = null
+    rule.setContent {
+      TestTheme {
+        val items = remember { flow<PagingData<TimelineItem>> { awaitCancellation() } }.collectAsLazyPagingItems()
+        refresh = items.loadState.refresh
+        TimelineContent(
+          state = TimelineUiState(), items = items, snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = {}, onAppToggled = {}, onAppFilterCleared = {},
+          onOpenEntry = {}, onOpenApps = {}, onOpenSettings = {}, onBack = null, onExport = {}, onIgnore = {}, onDelete = {},
+        )
+      }
+    }
+    assertTrue(refresh is LoadState.Loading)
+    rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
+  }
+
+  @Test fun changingTheAppFilterScrollsBackToTheTop() {
+    val many = (0 until 60).map { TimelineItem.Row(entry(key = "k$it", title = "Entry $it", time = 1_000L + it).copy(id = it.toLong())) }
+    var state by mutableStateOf(TimelineUiState())
+    rule.setContent {
+      TestTheme {
+        TimelineContent(
+          state = state, items = pagingItems(many), snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = {}, onAppToggled = {}, onAppFilterCleared = {},
+          onOpenEntry = {}, onOpenApps = {}, onOpenSettings = {}, onBack = null, onExport = {}, onIgnore = {}, onDelete = {},
+        )
+      }
+    }
+    rule.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+    rule.onNodeWithText("Entry 0").assertDoesNotExist()
+    state = TimelineUiState(packages = setOf("com.example.chat"))
+    rule.waitForIdle()
+    rule.onNodeWithText("Entry 0").assertIsDisplayed()
   }
 
   @Test fun emptySearchResultSaysNothingMatches() {
@@ -177,6 +224,17 @@ class TimelineAndListsTest {
   @Test fun rowsWithoutAnInstalledAppShowALetterAvatar() {
     timeline(TimelineUiState(), items)
     rule.onNodeWithTag(LETTER_AVATAR_TAG, useUnmergedTree = true).assertExists()
+  }
+
+  @Test fun appsAndIgnoredListsHideTheEmptyStateUntilLoaded() {
+    rule.setContent {
+      TestTheme {
+        AppsContent(null, SnackbarHostState(), {}, {}, {})
+        IgnoredContent(null, {}, {})
+      }
+    }
+    rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
+    rule.onNodeWithText(str(R.string.ignored_empty)).assertDoesNotExist()
   }
 
   @Test fun appsListEmptyState() {
