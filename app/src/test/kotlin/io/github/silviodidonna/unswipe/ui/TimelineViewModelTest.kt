@@ -4,6 +4,7 @@ import io.github.silviodidonna.unswipe.data.NotificationRepository
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
 import io.github.silviodidonna.unswipe.data.entry
 import io.github.silviodidonna.unswipe.data.export.ExportFormat
+import androidx.paging.testing.asSnapshot
 import io.github.silviodidonna.unswipe.ui.StartupGate
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.common.UiMessage
@@ -40,35 +41,36 @@ class TimelineViewModelTest {
     fx.close()
   }
 
-  private fun vm(pkg: String? = null) = TimelineViewModel(TimelineRoute(pkg), fx.repository, fx.eraser, fx.exporter, gate).also { it.groupingDispatcher = UnconfinedTestDispatcher() }
+  private fun vm(pkg: String? = null) = TimelineViewModel(TimelineRoute(pkg), fx.repository, fx.eraser, fx.exporter, gate)
 
-  private fun TimelineViewModel.rows() = state.value.items.filterIsInstance<TimelineItem.Row>().map { it.entry.notificationKey }
+  private suspend fun TimelineViewModel.all() = items.asSnapshot()
+
+  private suspend fun TimelineViewModel.rows() = all().filterIsInstance<TimelineItem.Row>().map { it.entry.notificationKey }
 
   private fun kotlinx.coroutines.test.TestScope.started(vm: TimelineViewModel) = vm.also { it.state.launchIn(backgroundScope) }
 
-  @Test fun listsNewestFirstWithAppsForTheFilterMenu() = runTest {
+  @Test fun listsNewestFirstWithADayHeaderBeforeEachDay() = runTest {
+    val day = 24L * 60 * 60 * 1000
+    fx.seeded = listOf(entry("old", time = 1_000), entry("new", time = 5 * day), entry("same", time = 5 * day - 1))
+    assertEquals(listOf("Header", "Row", "Row", "Header", "Row"), vm().all().map { it::class.simpleName })
+    assertEquals(listOf("new", "same", "old"), vm().rows())
+  }
+
+  @Test fun appsForTheFilterSheet() = runTest {
     fx.seeded = listOf(entry("old", time = 1_000), entry("new", time = 2_000, pkg = "com.example.mail", label = "Mail"))
     val vm = started(vm())
     runCurrent()
-    assertEquals(listOf("new", "old"), vm.rows())
     assertEquals(setOf("Chat", "Mail"), vm.state.value.apps.map { it.appLabel }.toSet())
   }
 
-  @Test fun notLoadedUntilFirstEmissionThenLoadedEvenWhenEmpty() = runTest {
-    val vm = vm()
-    assertFalse(vm.state.value.loaded)
-    vm.state.launchIn(backgroundScope)
-    runCurrent()
-    assertTrue(vm.state.value.loaded)
-    assertTrue(vm.state.value.items.isEmpty())
+  @Test fun emptyTimelineHasNoItems() = runTest {
+    assertTrue(vm().all().isEmpty())
   }
 
   @Test fun onlyTheUnscopedTimelineOpensTheStartupGate() = runTest {
-    started(vm("com.example.chat"))
-    runCurrent()
+    vm("com.example.chat").onFirstPageLoaded()
     assertTrue(gate.keepSplash(0))
-    started(vm())
-    runCurrent()
+    vm().onFirstPageLoaded()
     assertFalse(gate.keepSplash(0))
   }
 
@@ -86,23 +88,19 @@ class TimelineViewModelTest {
       entry("b", time = 2),
       entry("c", time = 3, pkg = "com.example.mail", label = "Mail").copy(removalReason = RemovalReason.Swiped),
     )
-    val vm = started(vm())
-    runCurrent()
+    val vm = vm()
     vm.onSwipedOnlyChange(true)
-    runCurrent()
     assertEquals(listOf("c", "a"), vm.rows())
     vm.onAppFilter("com.example.mail")
-    runCurrent()
     assertEquals(listOf("c"), vm.rows())
     vm.onAppFilter(null)
-    runCurrent()
     vm.onSwipedOnlyChange(false)
-    runCurrent()
     assertEquals(3, vm.rows().size)
   }
 
   @Test fun searchIsDebounced() = runTest {
     val vm = started(vm())
+    vm.items.launchIn(backgroundScope)
     runCurrent()
     vm.onQueryChange("he")
     runCurrent()
@@ -115,45 +113,15 @@ class TimelineViewModelTest {
     assertEquals("hello", vm.state.value.query)
   }
 
-  @Test fun loadMoreRaisesTheLimitOnlyWhenAPageIsFull() = runTest {
-    val size = NotificationRepository.PAGE_SIZE
-    fx.seeded = (1..size + 10).map { entry("k$it", time = it.toLong()) }
-    val vm = started(vm())
-    runCurrent()
-    assertEquals(size, vm.rows().size)
-    assertTrue(vm.state.value.hasMore)
-    vm.loadMore()
-    runCurrent()
-    assertEquals(size + 10, vm.rows().size)
-    assertFalse(vm.state.value.hasMore)
-    vm.loadMore() // no more pages: no change
-    assertEquals(size + 10, vm.rows().size)
-  }
-
-  @Test fun changingAFilterResetsTheLimit() = runTest {
-    fx.seeded = (1..120).map { entry("k$it", time = it.toLong()) }
-    val vm = started(vm())
-    runCurrent()
-    vm.loadMore()
-    runCurrent()
-    assertEquals(100, vm.rows().size)
-    vm.onSwipedOnlyChange(true)
-    runCurrent()
-    vm.onSwipedOnlyChange(false)
-    runCurrent()
-    assertEquals(50, vm.rows().size)
-  }
-
-  @Test fun sameQueryDoesNotResetPagination() = runTest {
-    fx.seeded = (1..120).map { entry("k$it", time = it * 1000L) }
-    val vm = started(vm())
-    runCurrent()
-    vm.loadMore()
-    runCurrent()
-    assertEquals(100, vm.rows().size)
-    vm.onQueryChange("") // the search field re-reports its initial text
-    runCurrent()
-    assertEquals(100, vm.rows().size)
+  @Test fun pagesLoadOnDemandInsteadOfAllAtOnce() = runTest {
+    val total = 1_000
+    fx.seeded = (1..total).map { entry("k$it", time = it.toLong()) }
+    val vm = vm()
+    val first = vm.rows()
+    assertTrue(first.size in NotificationRepository.PAGE_SIZE until total)
+    assertEquals("k$total", first.first())
+    val scrolled = vm.items.asSnapshot { scrollTo(first.size + 100) }.filterIsInstance<TimelineItem.Row>()
+    assertTrue(scrolled.size > first.size && scrolled.size < total)
   }
 
   @Test fun deleteAppOnAnAppScreenPopsBack() = runTest {

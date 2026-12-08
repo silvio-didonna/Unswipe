@@ -61,11 +61,8 @@ class ScreenshotTest {
   private val apps = listOf(AppSummary("com.example.chat", "Chat", 2, 2_000), AppSummary("com.example.mail", "Mail", 1, 1_000))
   private val chat = entry(key = "a", title = "Lunch?", text = "Noon at the usual place", time = 1_700_000_000_000).copy(id = 1)
   private val mail = entry(key = "b", title = "Invoice", text = "Your invoice is ready", pkg = "com.example.mail", label = "Mail", time = 1_699_990_000_000).copy(id = 2)
-  private val timeline = TimelineUiState(
-    loaded = true,
-    apps = apps,
-    items = listOf(TimelineItem.Header(LocalDate.of(2023, 11, 14), chat.postTime), TimelineItem.Row(chat), TimelineItem.Row(mail)),
-  )
+  private val timeline = TimelineUiState(apps = apps)
+  private val timelineItems = listOf(TimelineItem.Header(LocalDate.of(2023, 11, 14), chat.postTime), TimelineItem.Row(chat), TimelineItem.Row(mail))
   private val detailEntry = chat.copy(actionLabels = listOf("Reply", "Mute"), removalTime = chat.postTime + 60_000, removalReason = RemovalReason.Swiped)
 
   private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
@@ -74,7 +71,7 @@ class ScreenshotTest {
   }
 
   private fun timeline(dark: Boolean) = shot("timeline${if (dark) "_dark" else ""}", dark) {
-    TimelineContent(timeline, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(timeline, pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, null, {}, {}, {})
   }
 
   @Test fun timelineLight() = timeline(false)
@@ -82,7 +79,7 @@ class ScreenshotTest {
   @Test fun timelineDark() = timeline(true)
 
   @Test fun timelineEmpty() = shot("timeline_empty") {
-    TimelineContent(TimelineUiState(loaded = true), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(TimelineUiState(), pagingItems(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, null, {}, {}, {})
   }
 
   @Test fun apps() = shot("apps") { AppsContent(apps, SnackbarHostState(), {}, {}, {}) }

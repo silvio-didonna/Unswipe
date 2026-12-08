@@ -35,6 +35,7 @@ class UiFixture {
     get() = dao.entries.value
     set(value) {
       dao.entries.value = value.mapIndexed { i, e -> if (e.id != 0L) e else e.copy(id = i + 1L) }
+      dao.changed()
     }
 
   fun close() {

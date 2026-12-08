@@ -40,6 +40,8 @@ class TimelineAndListsTest {
 
   private fun timeline(
     state: TimelineUiState,
+    list: List<TimelineItem> = emptyList(),
+    loading: Boolean = false,
     onOpenEntry: (Long) -> Unit = {},
     onSwipedOnly: (Boolean) -> Unit = {},
     onBack: (() -> Unit)? = null,
@@ -47,52 +49,52 @@ class TimelineAndListsTest {
   ) = rule.setContent {
     TestTheme {
       TimelineContent(
-        state = state, snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = onSwipedOnly, onAppFilter = {},
-        onLoadMore = {}, onOpenEntry = onOpenEntry, onOpenApps = {}, onOpenSettings = {}, onBack = onBack, onExport = onExport,
+        state = state, items = pagingItems(list, loading), snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = onSwipedOnly, onAppFilter = {},
+        onOpenEntry = onOpenEntry, onOpenApps = {}, onOpenSettings = {}, onBack = onBack, onExport = onExport,
         onIgnore = {}, onDelete = {},
       )
     }
   }
 
   @Test fun emptyTimelineShowsHint() {
-    timeline(TimelineUiState(loaded = true))
+    timeline(TimelineUiState())
     rule.onNodeWithText(str(R.string.timeline_empty)).assertExists()
     rule.onNodeWithText(str(R.string.search_empty)).assertDoesNotExist()
   }
 
   @Test fun loadingTimelineHidesEmptyState() {
-    timeline(TimelineUiState(loaded = false))
+    timeline(TimelineUiState(), loading = true)
     rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
     rule.onNodeWithText(str(R.string.search_empty)).assertDoesNotExist()
   }
 
   @Test fun emptySearchResultSaysNothingMatches() {
-    timeline(TimelineUiState(query = "zzz", loaded = true))
+    timeline(TimelineUiState(query = "zzz"))
     rule.onNodeWithText(str(R.string.search_empty)).assertExists()
     rule.onNodeWithText(str(R.string.timeline_empty)).assertDoesNotExist()
   }
 
   @Test fun rowOpensItsEntry() {
     var opened: Long? = null
-    timeline(TimelineUiState(items = items), onOpenEntry = { opened = it })
+    timeline(TimelineUiState(), items, onOpenEntry = { opened = it })
     rule.onNodeWithText("Lunch?").performClick()
     assertEquals(7L, opened)
   }
 
   @Test fun swipedFilterReflectsAndTogglesState() {
     var requested: Boolean? = null
-    timeline(TimelineUiState(items = items), onSwipedOnly = { requested = it })
+    timeline(TimelineUiState(), items, onSwipedOnly = { requested = it })
     rule.onNodeWithText(str(R.string.filter_swiped)).assertIsNotSelected().performClick()
     assertEquals(true, requested)
   }
 
   @Test fun swipedFilterShowsSelectedWhenActive() {
-    timeline(TimelineUiState(items = items, swipedOnly = true))
+    timeline(TimelineUiState(swipedOnly = true), items)
     rule.onNodeWithText(str(R.string.filter_swiped)).assertIsSelected()
   }
 
   @Test fun appMenuOnlyInsideOneAppAndBackOnlyWhenGiven() {
-    timeline(TimelineUiState(items = items))
+    timeline(TimelineUiState(), items)
     rule.onNodeWithContentDescription(str(R.string.more_options)).assertDoesNotExist()
     rule.onNodeWithContentDescription(str(R.string.back)).assertDoesNotExist()
   }
@@ -100,7 +102,7 @@ class TimelineAndListsTest {
   @Test fun appTimelineHasMenuAndBack() {
     var exported = false
     var back = false
-    timeline(TimelineUiState(items = items, packageName = "com.example.chat", apps = apps), onBack = { back = true }, onExport = { exported = true })
+    timeline(TimelineUiState(packageName = "com.example.chat", apps = apps), items, onBack = { back = true }, onExport = { exported = true })
     rule.onNodeWithContentDescription(str(R.string.back)).performClick()
     rule.onNodeWithContentDescription(str(R.string.more_options)).performClick()
     rule.onNodeWithText(str(R.string.export_app)).performClick()
@@ -122,7 +124,7 @@ class TimelineAndListsTest {
   }
 
   @Test fun rowsWithoutAnInstalledAppShowALetterAvatar() {
-    timeline(TimelineUiState(items = items))
+    timeline(TimelineUiState(), items)
     rule.onNodeWithTag(LETTER_AVATAR_TAG, useUnmergedTree = true).assertExists()
   }
 

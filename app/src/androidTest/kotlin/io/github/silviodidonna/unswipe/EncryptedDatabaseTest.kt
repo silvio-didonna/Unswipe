@@ -1,6 +1,7 @@
 package io.github.silviodidonna.unswipe
 
 import android.content.Context
+import androidx.paging.PagingSource
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,7 +10,6 @@ import io.github.silviodidonna.unswipe.data.db.FtsQuery
 import io.github.silviodidonna.unswipe.data.db.MessageEntity
 import io.github.silviodidonna.unswipe.data.db.UnswipeDatabase
 import java.util.UUID
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.junit.After
@@ -46,7 +46,10 @@ class EncryptedDatabaseTest {
   )
 
   private fun search(db: UnswipeDatabase, input: String) =
-    runBlocking { db.entryDao().search(FtsQuery.build(input)!!, null, false, 10).first() }
+    runBlocking {
+      val page = db.entryDao().search(FtsQuery.build(input)!!, null, false).load(PagingSource.LoadParams.Refresh(null, 10, false))
+      (page as PagingSource.LoadResult.Page).data
+    }
 
   @Test fun insertedEntriesAreFoundByFullTextSearchInEntriesAndMessages() = runBlocking {
     val dao = open(passphrase).entryDao()

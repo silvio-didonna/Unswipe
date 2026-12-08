@@ -9,6 +9,7 @@ androidxLifecycle = "2.11.1"
 androidxActivity = "1.13.0"
 androidxComposeBom = "2026.12.00"
 room = "2.8.5"
+androidxPaging = "3.5.3"
 androidxSqlite = "2.7.0"
 sqlcipher = "4.21.0"
 junit = "4.13.2"
@@ -57,6 +58,14 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
 # Encrypted SQLite (ADR 0001); the maintained successor of android-database-sqlcipher.
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }
+# Paging 3 for the timeline: loads pages on demand instead of re-querying a growing LIMIT (AOSP, Apache-2.0, no permissions).
+androidx-paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "androidxPaging" }
+# Room DAOs can return PagingSource (Room 2.x artifact, same version as Room).
+room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
+# collectAsLazyPagingItems and itemKey for the timeline LazyColumn.
+androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "androidxPaging" }
+# asSnapshot and asPagingSourceFactory for ViewModel and DAO tests.
+androidx-paging-testing = { module = "androidx.paging:paging-testing", version.ref = "androidxPaging" }
 # Export JSON writer (DECISIONS #14); the plugin generates the serializers, no reflection.
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 # Unit tests (JVM) for repository, retention and key handling.

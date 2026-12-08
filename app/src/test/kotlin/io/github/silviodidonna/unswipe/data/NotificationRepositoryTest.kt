@@ -1,8 +1,12 @@
 package io.github.silviodidonna.unswipe.data
 
+import androidx.paging.PagingData
+import androidx.paging.testing.asSnapshot
 import io.github.silviodidonna.unswipe.data.db.AppSummary
+import io.github.silviodidonna.unswipe.data.db.EntryEntity
 import io.github.silviodidonna.unswipe.data.db.MessageEntity
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -121,30 +125,32 @@ class NotificationRepositoryTest {
     assertEquals(emptyList<Any>(), dao.attachments)
   }
 
+  private suspend fun Flow<PagingData<EntryEntity>>.keys() = asSnapshot().map { it.notificationKey }
+
   @Test fun filterByApp() = runTest {
     repo.insert(entry(key = "a", pkg = "p1"))
     repo.insert(entry(key = "b", pkg = "p2"))
-    assertEquals(listOf("p2"), repo.observeEntries("p2").first().map { it.packageName })
-    assertEquals(2, repo.observeEntries().first().size)
+    assertEquals(listOf("b"), repo.entries(packageName = "p2").keys())
+    assertEquals(2, repo.entries().keys().size)
   }
 
   @Test fun searchSendsSafeQueryAndBlankListsAll() = runTest {
     repo.insert(entry())
-    repo.search("""hel "lo""", "p").first()
+    repo.entries("""hel "lo""", "p").keys()
     assertEquals("\"hel*\" \"lo*\"", dao.lastFtsQuery)
-    assertEquals(1, repo.search("  ").first().size)
+    assertEquals(1, repo.entries("  ").keys().size)
   }
 
-  @Test fun limitKeepsNewestAndSwipedOnlyFilters() = runTest {
+  @Test fun newestFirstAndSwipedOnlyFilters() = runTest {
     repo.insert(entry(key = "a", time = 1))
     repo.insert(entry(key = "b", time = 3))
     repo.insert(entry(key = "c", time = 2))
     repo.recordRemoval("a", 9, RemovalReason.Swiped)
     repo.recordRemoval("b", 9, RemovalReason.Cancelled)
-    assertEquals(listOf("b", "c"), repo.observeEntries(limit = 2).first().map { it.notificationKey })
-    assertEquals(listOf("a"), repo.observeEntries(swipedOnly = true).first().map { it.notificationKey })
-    repo.search("x", "p", swipedOnly = true, limit = 7).first()
-    assertEquals(Triple<String?, Boolean, Int>("p", true, 7), dao.lastSearch)
+    assertEquals(listOf("b", "c", "a"), repo.entries().keys())
+    assertEquals(listOf("a"), repo.entries(swipedOnly = true).keys())
+    repo.entries("x", "p", swipedOnly = true).keys()
+    assertEquals("p" to true, dao.lastSearch)
   }
 
   @Test fun observeEntryEmitsNullAfterDelete() = runTest {

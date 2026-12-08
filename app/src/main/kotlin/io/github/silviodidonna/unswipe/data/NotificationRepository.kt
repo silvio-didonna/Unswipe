@@ -1,5 +1,8 @@
 package io.github.silviodidonna.unswipe.data
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.data.db.AttachmentEntity
 import io.github.silviodidonna.unswipe.data.db.EntryDao
@@ -59,22 +62,16 @@ class NotificationRepository @Inject constructor(
     return dropped.map { it.fileName }
   }
 
-  /** Newest first; the UI pages by raising [limit]. [swipedOnly] keeps Entries whose Removal reason is Swiped. */
-  fun observeEntries(
-    packageName: String? = null,
-    swipedOnly: Boolean = false,
-    limit: Int = PAGE_SIZE,
-  ): Flow<List<EntryEntity>> = entries.observeEntries(packageName, swipedOnly, limit)
-
-  /** Full-text search; a blank query lists everything. */
-  fun search(
-    input: String,
-    packageName: String? = null,
-    swipedOnly: Boolean = false,
-    limit: Int = PAGE_SIZE,
-  ): Flow<List<EntryEntity>> =
-    FtsQuery.build(input)?.let { entries.search(it, packageName, swipedOnly, limit) }
-      ?: entries.observeEntries(packageName, swipedOnly, limit)
+  /**
+   * Newest first, loaded in pages of [PAGE_SIZE] as the UI scrolls. A blank [input] lists everything, otherwise
+   * full-text search. [swipedOnly] keeps Entries whose Removal reason is Swiped.
+   */
+  fun entries(input: String = "", packageName: String? = null, swipedOnly: Boolean = false): Flow<PagingData<EntryEntity>> {
+    val fts = FtsQuery.build(input)
+    return Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
+      if (fts == null) entries.pagedEntries(packageName, swipedOnly) else entries.search(fts, packageName, swipedOnly)
+    }.flow
+  }
 
   fun observeEntry(id: Long): Flow<EntryEntity?> = entries.observeEntry(id)
 

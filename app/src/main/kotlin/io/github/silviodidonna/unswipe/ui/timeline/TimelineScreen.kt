@@ -32,7 +32,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.silviodidonna.unswipe.ui.common.AppIcon
 import io.github.silviodidonna.unswipe.ui.common.LargeBar
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -74,6 +73,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import io.github.silviodidonna.unswipe.R
 import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
@@ -103,6 +107,9 @@ fun TimelineScreen(
 ) {
   val viewModel = hiltViewModel<TimelineViewModel, TimelineViewModel.Factory>(creationCallback = { it.create(route) })
   val state by viewModel.state.collectAsStateWithLifecycle()
+  val items = viewModel.items.collectAsLazyPagingItems()
+  val firstPageLoaded = items.loadState.refresh !is LoadState.Loading
+  LaunchedEffect(firstPageLoaded) { if (firstPageLoaded) viewModel.onFirstPageLoaded() }
   val snackbar = remember { SnackbarHostState() }
   MessageEffect(state.message, snackbar, viewModel::messageShown)
   val latestBack by rememberUpdatedState(onBack)
@@ -141,11 +148,11 @@ fun TimelineScreen(
   }
   TimelineContent(
     state = state,
+    items = items,
     snackbar = snackbar,
     onQueryChange = viewModel::onQueryChange,
     onSwipedOnlyChange = viewModel::onSwipedOnlyChange,
     onAppFilter = viewModel::onAppFilter,
-    onLoadMore = viewModel::loadMore,
     onOpenEntry = onOpenEntry,
     onOpenApps = onOpenApps,
     onOpenSettings = onOpenSettings,
@@ -165,11 +172,11 @@ private enum class AppAction { Ignore, Delete }
 @Composable
 fun TimelineContent(
   state: TimelineUiState,
+  items: LazyPagingItems<TimelineItem>,
   snackbar: SnackbarHostState,
   onQueryChange: (String) -> Unit,
   onSwipedOnlyChange: (Boolean) -> Unit,
   onAppFilter: (String?) -> Unit,
-  onLoadMore: () -> Unit,
   onOpenEntry: (Long) -> Unit,
   onOpenApps: () -> Unit,
   onOpenSettings: () -> Unit,
@@ -204,12 +211,12 @@ fun TimelineContent(
   ) { padding ->
     EntryList(
       state = state,
+      items = items,
       padding = padding,
       onQueryChange = onQueryChange,
       onSwipedOnlyChange = onSwipedOnlyChange,
       onAppFilter = onAppFilter,
       appPicker = onBack == null,
-      onLoadMore = onLoadMore,
       onOpenEntry = onOpenEntry,
       hint = hint,
       onOpenHint = onOpenHint,
@@ -299,25 +306,18 @@ private fun FilterRow(
 @Composable
 private fun EntryList(
   state: TimelineUiState,
+  items: LazyPagingItems<TimelineItem>,
   padding: PaddingValues,
   onQueryChange: (String) -> Unit,
   onSwipedOnlyChange: (Boolean) -> Unit,
   onAppFilter: (String?) -> Unit,
   appPicker: Boolean,
-  onLoadMore: () -> Unit,
   onOpenEntry: (Long) -> Unit,
   hint: KeepAliveHint,
   onOpenHint: () -> Unit,
   onDismissHint: () -> Unit,
 ) {
   val listState = rememberLazyListState()
-  val loadMore by rememberUpdatedState(onLoadMore)
-  val more by rememberUpdatedState(state.hasMore)
-  val size by rememberUpdatedState(state.items.size)
-  LaunchedEffect(listState) {
-    snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-      .collect { if (more && it >= size - LOAD_MORE_THRESHOLD) loadMore() }
-  }
   val context = LocalContext.current
   val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
   // The search field and filters are pinned above the list, so scrolling never disposes them (focus, IME and query survive).
@@ -335,7 +335,7 @@ private fun EntryList(
       if (hint != KeepAliveHint.None) {
         item(key = "keepalive", contentType = "keepalive") { KeepAliveCard(hint, onOpenHint, onDismissHint) }
       }
-      if (state.loaded && state.items.isEmpty()) {
+      if (items.loadState.refresh is LoadState.NotLoading && items.itemCount == 0) {
         item(key = "empty", contentType = "empty") {
           val searching = state.query.isNotBlank()
           EmptyState(
@@ -345,8 +345,8 @@ private fun EntryList(
           )
         }
       }
-      items(state.items, key = { it.key }, contentType = { it::class }) { item ->
-        when (item) {
+      items(items.itemCount, key = items.itemKey { it.key }, contentType = items.itemContentType { it::class }) { index ->
+        when (val item = items[index]) {
           is TimelineItem.Header -> Text(
             DateUtils.formatDateTime(context, item.millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR),
             style = MaterialTheme.typography.titleSmall,
@@ -354,6 +354,7 @@ private fun EntryList(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
           )
           is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), onOpenEntry)
+          null -> Unit // placeholders are disabled, so items inside the list are never null
         }
       }
     }
@@ -373,5 +374,3 @@ private fun EntryRow(entry: EntryEntity, time: String, onOpen: (Long) -> Unit, m
     },
   )
 }
-
-private const val LOAD_MORE_THRESHOLD = 10

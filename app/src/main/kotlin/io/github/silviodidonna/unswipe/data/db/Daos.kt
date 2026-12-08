@@ -1,5 +1,6 @@
 package io.github.silviodidonna.unswipe.data.db
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -39,15 +40,16 @@ abstract class EntryDao {
   @Query("SELECT * FROM message WHERE entryId = :entryId ORDER BY id")
   abstract fun observeMessages(entryId: Long): Flow<List<MessageEntity>>
 
+  /** Room adds LIMIT/OFFSET and re-creates the source when the tables change. */
   @Query(
     """
     SELECT * FROM entry
     WHERE (:packageName IS NULL OR packageName = :packageName)
       AND (:swipedOnly = 0 OR removalReason = 'Swiped')
-    ORDER BY postTime DESC, id DESC LIMIT :limit
+    ORDER BY postTime DESC, id DESC
     """,
   )
-  abstract fun observeEntries(packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
+  abstract fun pagedEntries(packageName: String?, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
 
   @Query("SELECT * FROM entry WHERE id = :id")
   abstract fun observeEntry(id: Long): Flow<EntryEntity?>
@@ -73,7 +75,7 @@ abstract class EntryDao {
   @Query("SELECT * FROM attachment WHERE entryId IN (:entryIds) ORDER BY id")
   abstract suspend fun attachmentsOfEntries(entryIds: List<Long>): List<AttachmentEntity>
 
-  /** [ftsQuery] must come from [FtsQuery.build]; matches Entry title/text and Message text. */
+  /** Paged like [pagedEntries]. [ftsQuery] must come from [FtsQuery.build]; matches Entry title/text and Message text. */
   @Query(
     """
     SELECT * FROM entry
@@ -82,10 +84,10 @@ abstract class EntryDao {
       AND (id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH :ftsQuery)
         OR id IN (SELECT entryId FROM message
                   WHERE id IN (SELECT rowid FROM message_fts WHERE message_fts MATCH :ftsQuery)))
-    ORDER BY postTime DESC, id DESC LIMIT :limit
+    ORDER BY postTime DESC, id DESC
     """,
   )
-  abstract fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean, limit: Int): Flow<List<EntryEntity>>
+  abstract fun search(ftsQuery: String, packageName: String?, swipedOnly: Boolean): PagingSource<Int, EntryEntity>
 
   @Query("SELECT * FROM attachment WHERE entryId = :entryId ORDER BY id")
   abstract fun observeAttachments(entryId: Long): Flow<List<AttachmentEntity>>
