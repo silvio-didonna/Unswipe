@@ -1,7 +1,34 @@
 package io.github.silviodidonna.unswipe.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,8 +65,77 @@ fun BackButton(onBack: () -> Unit) {
 }
 
 @Composable
-fun EmptyState(text: String, modifier: Modifier = Modifier) {
-  Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(text) }
+fun EmptyState(text: String, icon: ImageVector, modifier: Modifier = Modifier) {
+  Column(
+    modifier.fillMaxSize().padding(24.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+  }
+}
+
+/** Collapsing large app bar; the caller applies `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` to its Scaffold. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LargeBar(
+  title: String,
+  scrollBehavior: TopAppBarScrollBehavior,
+  modifier: Modifier = Modifier,
+  onBack: (() -> Unit)? = null,
+  actions: @Composable RowScope.() -> Unit = {},
+) {
+  LargeTopAppBar(
+    modifier = modifier,
+    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    navigationIcon = { if (onBack != null) BackButton(onBack) },
+    actions = actions,
+    scrollBehavior = scrollBehavior,
+  )
+}
+
+/** A titled group of rows on a tonal surface. */
+@Composable
+fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+  Column(modifier.fillMaxWidth()) {
+    Text(
+      title,
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.primary,
+      modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+    )
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+      Column(Modifier.fillMaxWidth(), content = content)
+    }
+  }
+}
+
+private val iconCache = LruCache<String, ImageBitmap>(64)
+
+/** The launcher icon of [packageName] (visible through the `<queries>` launcher intent), or a letter avatar of [label] when unavailable. */
+@Composable
+fun AppIcon(packageName: String, label: String, modifier: Modifier = Modifier) {
+  val context = LocalContext.current
+  val icon by produceState(iconCache[packageName], packageName) {
+    if (value == null) {
+      value = withContext(Dispatchers.IO) {
+        runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap(96, 96).asImageBitmap() }.getOrNull()
+      }?.also { iconCache.put(packageName, it) }
+    }
+  }
+  val bitmap = icon
+  if (bitmap != null) {
+    Image(bitmap, contentDescription = null, modifier = modifier.size(40.dp).clip(CircleShape))
+  } else {
+    Box(modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+      Text(
+        label.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty(),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+      )
+    }
+  }
 }
 
 @Composable

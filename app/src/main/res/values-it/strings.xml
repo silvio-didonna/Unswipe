@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">Unswipe</string>
     <string name="onboarding_title">Conserva la cronologia delle notifiche</string>
-    <string name="onboarding_disclosure">Unswipe ha bisogno dell\'accesso alle notifiche per registrare quelle che riceve questo telefono, così puoi rileggerne una anche dopo averla rimossa.\n\nCosa legge: nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.\n\nDove va: da nessuna parte. Tutto resta cifrato su questo dispositivo. Unswipe non ha accesso alla rete e non condivide nulla.\n\nPer quanto tempo: 30 giorni per impostazione predefinita; puoi cambiarlo in Impostazioni o conservare tutto.\n\nEsportazione: solo se la richiedi. Un file esportato non è cifrato e sei tu a scegliere dove va.\n\nPuoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche. La cronologia salvata resta nell\'app.</string>
     <string name="onboarding_continue">Vai alle Impostazioni</string>
     <string name="onboarding_decline">Non ora</string>
     <string name="privacy_policy">Informativa sulla privacy</string>
@@ -100,4 +99,11 @@
     <string name="lock_locked">Unswipe è bloccata</string>
     <string name="lock_unlock">Sblocca</string>
     <string name="lock_needs_screen_lock">Imposta prima un blocco schermo o un\'impronta nelle impostazioni di sistema, poi attiva il Blocco.</string>
+    <string name="onboarding_point_reads">Legge nome dell\'app, titolo, testo e, solo se lo attivi, le immagini di ogni notifica.</string>
+    <string name="onboarding_point_private">Resta cifrato su questo dispositivo. Nessun accesso alla rete, non condivide nulla.</string>
+    <string name="onboarding_point_retention">Conservato 30 giorni per impostazione predefinita. Cambialo in Impostazioni o conserva tutto.</string>
+    <string name="onboarding_point_export">Esportato solo se lo richiedi. Un file esportato non è cifrato e sei tu a scegliere dove va.</string>
+    <string name="onboarding_footer">Serve l\'accesso alle notifiche per rileggerne una dopo averla rimossa. Puoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche; la cronologia salvata resta nell\'app.</string>
+    <string name="settings_cap_short_mb">%1$d MB</string>
+    <string name="settings_cap_short_gb">%1$d GB</string>
 </resources>

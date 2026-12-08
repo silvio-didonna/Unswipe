@@ -111,6 +111,11 @@ class TimelineAndListsTest {
     assertEquals("com.example.chat", deleted)
   }
 
+  @Test fun rowsWithoutAnInstalledAppShowALetterAvatar() {
+    timeline(TimelineUiState(items = items))
+    rule.onNodeWithText("C").assertExists()
+  }
+
   @Test fun appsListEmptyState() {
     rule.setContent { TestTheme { AppsContent(emptyList(), SnackbarHostState(), {}, {}, {}) } }
     rule.onNodeWithText(str(R.string.timeline_empty)).assertExists()

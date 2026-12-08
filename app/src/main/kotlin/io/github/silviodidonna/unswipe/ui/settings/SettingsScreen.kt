@@ -3,15 +3,32 @@ package io.github.silviodidonna.unswipe.ui.settings
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.silviodidonna.unswipe.ui.common.LargeBar
+import io.github.silviodidonna.unswipe.ui.common.SectionCard
+import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import androidx.compose.ui.platform.LocalContext
 import io.github.silviodidonna.unswipe.ui.common.CheckboxRow
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -19,13 +36,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
@@ -37,15 +52,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.silviodidonna.unswipe.R
 import io.github.silviodidonna.unswipe.data.capture.CaptureSettings
 import io.github.silviodidonna.unswipe.data.retention.RetentionPeriod
-import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
 import io.github.silviodidonna.unswipe.ui.common.ExportDialog
 import io.github.silviodidonna.unswipe.ui.common.MessageEffect
@@ -92,13 +104,15 @@ fun SettingsScreen(onOpenIgnored: () -> Unit, onBack: () -> Unit) {
       onDismiss = { confirmDelete = false },
     )
   }
+  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   Scaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     snackbarHost = { SnackbarHost(snackbar) },
-    topBar = { TopAppBar(title = { Text(stringResource(R.string.settings)) }, navigationIcon = { BackButton(onBack) }) },
+    topBar = { LargeBar(stringResource(R.string.settings), scrollBehavior, onBack = onBack) },
   ) { padding ->
     SettingsContent(
       state = state,
-      modifier = Modifier.padding(padding),
+      contentPadding = padding,
       onRetention = viewModel::setRetention,
       onAttachments = viewModel::setAttachmentsEnabled,
       onCap = viewModel::setAttachmentCapBytes,
@@ -137,52 +151,89 @@ fun SettingsContent(
   onDeleteAll: () -> Unit,
   onPrivacyPolicy: () -> Unit,
   modifier: Modifier = Modifier,
+  contentPadding: PaddingValues = PaddingValues(),
 ) {
-  Column(modifier.verticalScroll(rememberScrollState())) {
-    Header(R.string.settings_retention)
-    ChoiceGroup(RetentionPeriod.entries, state.retention, onRetention) { stringResource(it.label()) }
-    Header(R.string.settings_capture)
-    SwitchRow(R.string.settings_capture_ongoing, state.captureOngoing, onOngoing)
-    SwitchRow(R.string.settings_attachments, state.attachmentsEnabled, onAttachments)
-    if (state.attachmentsEnabled) {
-      ChoiceGroup(CAP_CHOICES_MB.map { it * MB }, state.attachmentCapBytes, onCap) { stringResource(R.string.settings_cap_mb, it / MB) }
-      if (state.apps.isNotEmpty()) {
-        Header(R.string.settings_attachments_excluded)
-        state.apps.forEach { app ->
-          Box(Modifier.padding(horizontal = 16.dp)) {
-            CheckboxRow(app.packageName in state.excludedApps, app.appLabel) { onExcluded(app.packageName, it) }
+  // The insets go inside the scroll area, so the first and last card can scroll past the system bars.
+  Column(
+    modifier.fillMaxSize().verticalScroll(rememberScrollState()).consumeWindowInsets(contentPadding).padding(contentPadding),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+      SectionCard(stringResource(R.string.settings_retention)) {
+        ChoiceDropdown(RetentionPeriod.entries, state.retention, onRetention, stringResource(R.string.settings_retention)) {
+          stringResource(it.label())
+        }
+      }
+      SectionCard(stringResource(R.string.settings_capture)) {
+        SwitchRow(R.string.settings_capture_ongoing, state.captureOngoing, onOngoing)
+        SwitchRow(R.string.settings_attachments, state.attachmentsEnabled, onAttachments)
+        if (state.attachmentsEnabled) {
+          ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.settings_cap_mb, state.attachmentCapBytes / MB)) },
+            supportingContent = {
+              ChoiceSegments(CAP_CHOICES_MB.map { it * MB }, state.attachmentCapBytes, onCap) {
+                if (it >= MB * 1024) stringResource(R.string.settings_cap_short_gb, it / (MB * 1024)) else stringResource(R.string.settings_cap_short_mb, it / MB)
+              }
+            },
+          )
+        }
+      }
+      if (state.attachmentsEnabled && state.apps.isNotEmpty()) {
+        SectionCard(stringResource(R.string.settings_attachments_excluded)) {
+          state.apps.forEach { app ->
+            Box(Modifier.padding(horizontal = 16.dp)) {
+              CheckboxRow(app.packageName in state.excludedApps, app.appLabel) { onExcluded(app.packageName, it) }
+            }
           }
         }
       }
-    }
-    ListItem(
-      modifier = Modifier.clickable(onClick = onOpenIgnored),
-      headlineContent = { Text(stringResource(R.string.ignored_apps)) },
-    )
-    Header(R.string.settings_lock)
-    SwitchRow(R.string.settings_lock_enable, state.lockEnabled, onLock)
-    if (state.lockEnabled) {
-      ChoiceGroup(CaptureSettings.LOCK_GRACE_MINUTES, state.lockGraceMinutes, onGrace) {
-        if (it == 0) stringResource(R.string.settings_grace_immediately) else stringResource(R.string.settings_grace_minutes, it)
+      SectionCard(stringResource(R.string.ignored_apps)) {
+        ListItem(
+          modifier = Modifier.clickable(onClick = onOpenIgnored),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+          headlineContent = { Text(stringResource(R.string.ignored_apps)) },
+          trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        )
+      }
+      SectionCard(stringResource(R.string.settings_lock)) {
+        SwitchRow(R.string.settings_lock_enable, state.lockEnabled, onLock)
+        if (state.lockEnabled) {
+          ChoiceDropdown(CaptureSettings.LOCK_GRACE_MINUTES, state.lockGraceMinutes, onGrace, null) {
+            if (it == 0) stringResource(R.string.settings_grace_immediately) else stringResource(R.string.settings_grace_minutes, it)
+          }
+        }
+      }
+      state.storageBytes?.let { bytes ->
+        SectionCard(stringResource(R.string.settings_storage)) {
+          ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.settings_storage_used, Formatter.formatFileSize(LocalContext.current, bytes))) },
+          )
+        }
+      }
+      SectionCard(stringResource(R.string.export_title)) {
+        ListItem(
+          modifier = Modifier.clickable(onClick = onExport),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+          headlineContent = { Text(stringResource(R.string.export_all)) },
+        )
+      }
+      SectionCard(stringResource(R.string.privacy_policy)) {
+        ListItem(
+          modifier = Modifier.clickable(onClick = onPrivacyPolicy),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+          headlineContent = { Text(stringResource(R.string.privacy_policy_open)) },
+        )
+      }
+      SectionCard(stringResource(R.string.settings_danger)) {
+        Button(
+          onClick = onDeleteAll,
+          modifier = Modifier.padding(16.dp),
+          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+        ) { Text(stringResource(R.string.delete_all)) }
       }
     }
-    state.storageBytes?.let { bytes ->
-      Header(R.string.settings_storage)
-      Text(
-        stringResource(R.string.settings_storage_used, Formatter.formatFileSize(LocalContext.current, bytes)),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-      )
-    }
-    Header(R.string.export_title)
-    ListItem(modifier = Modifier.clickable(onClick = onExport), headlineContent = { Text(stringResource(R.string.export_all)) })
-    Header(R.string.privacy_policy)
-    ListItem(modifier = Modifier.clickable(onClick = onPrivacyPolicy), headlineContent = { Text(stringResource(R.string.privacy_policy_open)) })
-    Header(R.string.settings_danger)
-    Button(
-      onClick = onDeleteAll,
-      modifier = Modifier.padding(16.dp),
-      colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-    ) { Text(stringResource(R.string.delete_all)) }
   }
 }
 
@@ -194,39 +245,53 @@ private fun RetentionPeriod.label() = when (this) {
 }
 
 @Composable
-private fun Header(title: Int) {
-  Text(
-    stringResource(title),
-    style = MaterialTheme.typography.titleSmall,
-    color = MaterialTheme.colorScheme.primary,
-    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+  ListItem(
+    modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    headlineContent = { Text(stringResource(label)) },
+    trailingContent = { Switch(checked = checked, onCheckedChange = null) },
   )
 }
 
+/** A row showing the current choice (and [title], if any) that opens a menu with all [options]. */
 @Composable
-private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-  Row(
-    Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(stringResource(label), modifier = Modifier.weight(1f))
-    Switch(checked = checked, onCheckedChange = null)
+private fun <T> ChoiceDropdown(
+  options: List<T>,
+  selected: T,
+  onSelect: (T) -> Unit,
+  title: String?,
+  modifier: Modifier = Modifier,
+  label: @Composable (T) -> String,
+) {
+  var open by remember { mutableStateOf(false) }
+  Box(modifier) {
+    ListItem(
+      modifier = Modifier.clickable { open = true },
+      colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+      headlineContent = { Text(label(selected)) },
+      overlineContent = title?.let { { Text(it) } },
+      trailingContent = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+    )
+    DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
+      options.forEach { option ->
+        DropdownMenuItem(text = { Text(label(option)) }, onClick = { open = false; onSelect(option) })
+      }
+    }
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> ChoiceGroup(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
-  Column(Modifier.selectableGroup()) {
-    options.forEach { option ->
-      Row(
-        Modifier.selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
-          .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        RadioButton(selected = option == selected, onClick = null)
-        Text(label(option))
-      }
+private fun <T> ChoiceSegments(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
+  SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    options.forEachIndexed { index, option ->
+      SegmentedButton(
+        selected = option == selected,
+        onClick = { onSelect(option) },
+        shape = SegmentedButtonDefaults.itemShape(index, options.size),
+        icon = {},
+      ) { Text(label(option), maxLines = 1) }
     }
   }
 }

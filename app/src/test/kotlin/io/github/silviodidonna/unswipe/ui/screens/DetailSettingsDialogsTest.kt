@@ -109,7 +109,7 @@ class DetailSettingsDialogsTest {
   @Test fun settingsMarkSelectedRetentionAndSendChoice() {
     var chosen: RetentionPeriod? = null
     settings(SettingsUiState(retention = RetentionPeriod.Days30), onRetention = { chosen = it })
-    rule.onNodeWithText(str(R.string.retention_30)).assertIsSelected()
+    rule.onNodeWithText(str(R.string.retention_30)).performClick() // opens the menu
     rule.onNodeWithText(str(R.string.retention_7)).performClick()
     assertEquals(RetentionPeriod.Days7, chosen)
   }
@@ -135,9 +135,10 @@ class DetailSettingsDialogsTest {
       SettingsUiState(attachmentsEnabled = true, attachmentCapBytes = 250L * 1024 * 1024, lockEnabled = true, lockGraceMinutes = 1),
       onGrace = { grace = it },
     )
-    rule.onNodeWithText(str(R.string.settings_cap_mb, 250)).performScrollTo().assertIsSelected()
-    rule.onNodeWithText(str(R.string.settings_grace_minutes, 1)).performScrollTo().assertIsSelected()
-    rule.onNodeWithText(str(R.string.settings_grace_minutes, 5)).performScrollTo().performClick()
+    rule.onNodeWithText(str(R.string.settings_cap_mb, 250)).performScrollTo().assertExists()
+    rule.onNodeWithText(str(R.string.settings_cap_short_mb, 250)).performScrollTo().assertIsSelected()
+    rule.onNodeWithText(str(R.string.settings_grace_minutes, 1)).performScrollTo().performClick() // opens the menu
+    rule.onNodeWithText(str(R.string.settings_grace_minutes, 5)).performClick()
     assertEquals(5, grace)
   }
 
@@ -190,14 +191,15 @@ class DetailSettingsDialogsTest {
     var next = false
     rule.setContent { TestTheme { OnboardingScreen(onContinue = { next = true }, onDecline = {}, onPrivacyPolicy = {}) } }
     rule.onNodeWithText(str(R.string.onboarding_title)).assertExists()
-    rule.onNodeWithText(str(R.string.onboarding_disclosure)).assertExists()
+    rule.onNodeWithText(str(R.string.onboarding_point_reads)).assertExists()
+    rule.onNodeWithText(str(R.string.onboarding_point_private)).assertExists()
     rule.onNodeWithText(str(R.string.onboarding_continue)).performScrollTo().performClick()
     assertEquals(true, next)
   }
 
   @Test fun onboardingDisclosureStatesRetentionAndUnencryptedExport() {
-    val text = str(R.string.onboarding_disclosure)
-    assertTrue("30 days" in text && "not encrypted" in text)
+    assertTrue("30 days" in str(R.string.onboarding_point_retention))
+    assertTrue("not encrypted" in str(R.string.onboarding_point_export))
   }
 
   @Test fun onboardingDeclineAndPolicyAreOfferedWithoutContinuing() {
