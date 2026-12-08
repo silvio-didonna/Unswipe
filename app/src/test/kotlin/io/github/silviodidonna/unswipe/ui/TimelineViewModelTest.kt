@@ -51,7 +51,8 @@ class TimelineViewModelTest {
 
   @Test fun listsNewestFirstWithADayHeaderBeforeEachDay() = runTest {
     val day = 24L * 60 * 60 * 1000
-    fx.seeded = listOf(entry("old", time = 1_000), entry("new", time = 5 * day), entry("same", time = 5 * day - 1))
+    val noon = day / 2 // midday UTC keeps the day boundaries clear of any local time zone
+    fx.seeded = listOf(entry("old", time = noon), entry("new", time = 5 * day + noon), entry("same", time = 5 * day + noon - 1_000))
     assertEquals(listOf("Header", "Row", "Row", "Header", "Row"), vm().all().map { it::class.simpleName })
     assertEquals(listOf("new", "same", "old"), vm().rows())
   }
