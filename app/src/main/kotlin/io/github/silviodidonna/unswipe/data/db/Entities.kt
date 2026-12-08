@@ -48,7 +48,10 @@ data class MessageEntity(
   val sender: String?,
   val time: Long,
   val text: String,
-)
+) {
+  /** Content that decides whether an update is a new Entry; ignores ids. */
+  fun sameContentAs(other: MessageEntity) = sender == other.sender && time == other.time && text == other.text
+}
 
 /** Reference to an encrypted image file (ADR 0004); the file itself lives outside the database. */
 @Entity(
