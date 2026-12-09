@@ -50,7 +50,6 @@ class NotificationRepository @Inject constructor(
 
   data class Stored(val entryId: Long, val isNew: Boolean)
 
-  suspend fun hasAttachments(entryId: Long): Boolean = entries.attachmentsOfEntries(listOf(entryId)).isNotEmpty()
   }
 
   suspend fun addAttachment(entryId: Long, fileName: String, messageId: Long? = null) {
