@@ -59,7 +59,7 @@ AutoName: Unswipe
 
 Builds:
   - versionName: 1.0.0
-    versionCode: 1
+    versionCode: 10000
     commit: v1.0.0   # placeholder: the tag created by the release
     subdir: app
     gradle:
