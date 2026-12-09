@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-09
+
+### Changed
+
+- Conversations: each notification now stores only the messages that are new
+  compared with the previous one, so search no longer returns later entries that
+  merely repeat an older message. The matching word is highlighted in the results.
+  The database migrates to version 3 on first start; existing history is kept.
+- Messages that the sender deleted or edited are marked in the detail screen.
+- Material 3 alignment: filter chips, search bar with a Search keyboard action,
+  larger touch targets, a radio choice in the export dialog, icons on action rows.
+
+### Fixed
+
+- Images that arrive late (for example from WhatsApp) are now saved.
+- The detail screen shows how long a notification was visible.
+
 ## [1.0.0] - 2026-12-09
 
 First release (versionCode 10000), distributed as a signed APK on GitHub Releases only; F-Droid and Google Play are deferred.

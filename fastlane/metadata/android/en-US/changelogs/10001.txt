@@ -1,0 +1,6 @@
+1.0.1
+- Search no longer repeats older chat messages; the match is highlighted
+- Deleted or edited messages are marked
+- Late images (e.g. WhatsApp) are saved
+- Shows how long a notification was visible
+- Material 3 filters, search and settings
