@@ -115,7 +115,7 @@
     <string name="onboarding_footer">Serve l\'accesso alle notifiche per rileggerne una dopo averla rimossa. Puoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche; la cronologia salvata resta nell\'app.</string>
     <string name="settings_cap_short_mb">%1$d MB</string>
     <string name="settings_cap_short_gb">%1$d GB</string>
-    <string name="keepalive_title">Mantieni attiva la registrazione</string>
+    <string name="keepalive_title">Registrazione attiva</string>
     <string name="keepalive_intro">Alcuni telefoni chiudono le app in background per risparmiare batteria. Questo può impedire a Unswipe di salvare le notifiche. Questi passaggi aiutano a evitarlo.</string>
     <string name="keepalive_step_battery">1. Batteria</string>
     <string name="keepalive_battery_text">Permetti a Unswipe di funzionare senza restrizioni della batteria.</string>

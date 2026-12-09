@@ -384,7 +384,7 @@ private fun EntryRow(entry: EntryEntity, time: String, query: String, onOpen: (L
     leadingContent = { AppIcon(entry.packageName, entry.appLabel) },
     overlineContent = {
       val deleted = if (entry.messageDeletedTime != null) " · " + stringResource(R.string.deleted_by_sender) else ""
-      Text("${entry.appLabel} · $time$deleted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text("${entry.appLabel} · $time$deleted", maxLines = 2, overflow = TextOverflow.Ellipsis)
     },
     headlineContent = { Text(highlighted(entry.title ?: entry.text.orEmpty(), terms, marker, onMarker), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     supportingContent = body?.takeIf { entry.title != null }?.let { text ->
