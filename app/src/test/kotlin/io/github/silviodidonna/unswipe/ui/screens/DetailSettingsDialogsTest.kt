@@ -1,6 +1,8 @@
 package io.github.silviodidonna.unswipe.ui.screens
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -24,7 +26,9 @@ import io.github.silviodidonna.unswipe.ui.detail.DetailContent
 import io.github.silviodidonna.unswipe.ui.detail.DetailUiState
 import io.github.silviodidonna.unswipe.ui.lock.LockScreen
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
+import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
+import io.github.silviodidonna.unswipe.ui.recording.bannerMessage
 import io.github.silviodidonna.unswipe.ui.settings.SettingsContent
 import io.github.silviodidonna.unswipe.ui.settings.SettingsUiState
 import org.junit.Assert.assertEquals
@@ -95,11 +99,13 @@ class DetailSettingsDialogsTest {
     onGrace: (Int) -> Unit = {},
     onDeleteAll: () -> Unit = {},
     onExport: () -> Unit = {},
+    onPrivacyPolicy: () -> Unit = {},
   ) = rule.setContent {
     TestTheme {
       SettingsContent(
         state = state, onRetention = onRetention, onAttachments = onAttachments, onCap = {}, onExcluded = { _, _ -> },
         onOngoing = {}, onLock = onLock, onGrace = onGrace, onOpenIgnored = {}, onExport = onExport, onDeleteAll = onDeleteAll,
+        onPrivacyPolicy = onPrivacyPolicy,
       )
     }
   }
@@ -107,8 +113,8 @@ class DetailSettingsDialogsTest {
   @Test fun settingsMarkSelectedRetentionAndSendChoice() {
     var chosen: RetentionPeriod? = null
     settings(SettingsUiState(retention = RetentionPeriod.Days30), onRetention = { chosen = it })
-    rule.onNodeWithText(str(R.string.retention_30)).assertIsSelected()
-    rule.onNodeWithText(str(R.string.retention_7)).performClick()
+    rule.onNodeWithText(str(R.string.retention_30)).assertIsDisplayed().performClick() // the current choice; opens the menu
+    rule.onNodeWithText(str(R.string.retention_7)).assertIsDisplayed().performClick()
     assertEquals(RetentionPeriod.Days7, chosen)
   }
 
@@ -133,9 +139,11 @@ class DetailSettingsDialogsTest {
       SettingsUiState(attachmentsEnabled = true, attachmentCapBytes = 250L * 1024 * 1024, lockEnabled = true, lockGraceMinutes = 1),
       onGrace = { grace = it },
     )
-    rule.onNodeWithText(str(R.string.settings_cap_mb, 250)).performScrollTo().assertIsSelected()
-    rule.onNodeWithText(str(R.string.settings_grace_minutes, 1)).performScrollTo().assertIsSelected()
-    rule.onNodeWithText(str(R.string.settings_grace_minutes, 5)).performScrollTo().performClick()
+    rule.onNodeWithText(str(R.string.settings_cap_mb, 250)).performScrollTo().assertExists()
+    rule.onNodeWithText(str(R.string.settings_cap_short_mb, 250)).performScrollTo().assertIsSelected()
+    rule.onNodeWithText(str(R.string.settings_cap_short_mb, 100)).performScrollTo().assertIsNotSelected()
+    rule.onNodeWithText(str(R.string.settings_grace_minutes, 1)).performScrollTo().performClick() // opens the menu
+    rule.onNodeWithText(str(R.string.settings_grace_minutes, 5)).performClick()
     assertEquals(5, grace)
   }
 
@@ -186,11 +194,47 @@ class DetailSettingsDialogsTest {
 
   @Test fun onboardingDisclosureComesBeforeContinue() {
     var next = false
-    rule.setContent { TestTheme { OnboardingScreen(onContinue = { next = true }) } }
+    rule.setContent { TestTheme { OnboardingScreen(onContinue = { next = true }, onDecline = {}, onPrivacyPolicy = {}) } }
     rule.onNodeWithText(str(R.string.onboarding_title)).assertExists()
-    rule.onNodeWithText(str(R.string.onboarding_disclosure)).assertExists()
+    rule.onNodeWithText(str(R.string.onboarding_point_reads)).assertExists()
+    rule.onNodeWithText(str(R.string.onboarding_point_private)).assertExists()
     rule.onNodeWithText(str(R.string.onboarding_continue)).performScrollTo().performClick()
     assertEquals(true, next)
+  }
+
+  @Test fun onboardingDisclosureStatesRetentionAndUnencryptedExport() {
+    assertTrue("30 days" in str(R.string.onboarding_point_retention))
+    assertTrue("not encrypted" in str(R.string.onboarding_point_export))
+  }
+
+  @Test fun onboardingDeclineAndPolicyAreOfferedWithoutContinuing() {
+    var continued = false
+    var declined = false
+    var policy = false
+    rule.setContent {
+      TestTheme { OnboardingScreen(onContinue = { continued = true }, onDecline = { declined = true }, onPrivacyPolicy = { policy = true }) }
+    }
+    rule.onNodeWithText(str(R.string.onboarding_decline)).performScrollTo().performClick()
+    rule.onNodeWithText(str(R.string.privacy_policy)).performScrollTo().performClick()
+    assertEquals(listOf(false, true, true), listOf(continued, declined, policy))
+  }
+
+  @Test fun settingsOpenPrivacyPolicy() {
+    var opened = false
+    settings(SettingsUiState(), onPrivacyPolicy = { opened = true })
+    rule.onNodeWithText(str(R.string.privacy_policy_open)).performScrollTo().performClick()
+    assertEquals(true, opened)
+  }
+
+  @Test fun settingsShowPrivacyFacts() {
+    settings(SettingsUiState())
+    listOf(R.string.settings_privacy_no_internet, R.string.settings_privacy_on_device, R.string.settings_privacy_no_analytics)
+      .forEach { rule.onNodeWithText(str(it)).performScrollTo().assertExists() }
+  }
+
+  @Test fun disconnectedBannerExplainsToggling() {
+    rule.setContent { TestTheme { RecordingStoppedBanner(onTurnOn = {}, message = RecordingState.Disconnected.bannerMessage) } }
+    rule.onNodeWithText(str(R.string.recording_disconnected)).assertExists()
   }
 
   @Test fun recordingStoppedBannerTurnsRecordingOn() {

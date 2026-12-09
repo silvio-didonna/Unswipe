@@ -6,20 +6,24 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.insertSeparators
+import androidx.paging.map
 import io.github.silviodidonna.unswipe.data.NotificationRepository
 import io.github.silviodidonna.unswipe.data.attachments.DataEraser
 import io.github.silviodidonna.unswipe.data.db.AppSummary
+import io.github.silviodidonna.unswipe.data.db.EntryEntity
 import io.github.silviodidonna.unswipe.data.export.EntryExporter
 import io.github.silviodidonna.unswipe.data.export.ExportFormat
+import io.github.silviodidonna.unswipe.ui.StartupGate
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.common.UiMessage
 import io.github.silviodidonna.unswipe.ui.common.exportTo
-import io.github.silviodidonna.unswipe.ui.common.groupByDay
+import io.github.silviodidonna.unswipe.ui.common.daySeparator
 import io.github.silviodidonna.unswipe.ui.nav.TimelineRoute
 import java.io.OutputStream
 import java.time.ZoneId
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -33,20 +37,25 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class TimelineUiState(
   val query: String = "",
   val swipedOnly: Boolean = false,
-  val packageName: String? = null,
+  /** Selected Source apps; empty means all apps. */
+  val packages: Set<String> = emptySet(),
   val apps: List<AppSummary> = emptyList(),
-  val items: List<TimelineItem> = emptyList(),
-  val hasMore: Boolean = false,
   val message: UiMessage? = null,
 ) {
-  val appLabel: String? get() = packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.appLabel ?: pkg }
+  /** The one selected app, or null when none or several are selected. */
+  val singlePackage: String? get() = packages.singleOrNull()
+
+  /** The label of the single selected app (its package name when it has no stored Entries). */
+  val appLabel: String? get() = singlePackage?.let { labelOf(it) }
+
+  fun labelOf(pkg: String): String = apps.firstOrNull { it.packageName == pkg }?.appLabel ?: pkg
 }
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -56,6 +65,7 @@ class TimelineViewModel @AssistedInject constructor(
   private val repository: NotificationRepository,
   private val eraser: DataEraser,
   private val exporter: EntryExporter,
+  private val startupGate: StartupGate,
 ) : ViewModel() {
   @AssistedFactory
   interface Factory {
@@ -64,8 +74,7 @@ class TimelineViewModel @AssistedInject constructor(
 
   private val query = MutableStateFlow("")
   private val swipedOnly = MutableStateFlow(false)
-  private val packageName = MutableStateFlow(route.packageName)
-  private val limit = MutableStateFlow(NotificationRepository.PAGE_SIZE)
+  private val packages = MutableStateFlow(setOfNotNull(route.packageName))
   private val message = MutableStateFlow<UiMessage?>(null)
   private val scoped = route.packageName != null
   private val _back = Channel<Unit>(Channel.BUFFERED)
@@ -73,74 +82,71 @@ class TimelineViewModel @AssistedInject constructor(
   /** One-shot: the screen should pop back. */
   val back: Flow<Unit> = _back.receiveAsFlow()
 
-  private data class Params(val query: String, val swipedOnly: Boolean, val packageName: String?, val limit: Int)
-
-  private val entries = combine(
+  /** Pages of the timeline with a day header before the first Entry of each local day; survives configuration changes. */
+  val items: Flow<PagingData<TimelineItem>> = combine(
     query.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }.distinctUntilChanged(),
     swipedOnly,
-    packageName,
-    limit,
-  ) { q, swiped, pkg, max -> Params(q, swiped, pkg, max) }
-    .flatMapLatest { repository.search(it.query, it.packageName, it.swipedOnly, it.limit) }
+    packages,
+  ) { q, swiped, pkgs -> Triple(q, swiped, pkgs) }
+    .flatMapLatest { (q, swiped, pkgs) -> repository.entries(q, pkgs, swiped) }
+    .map { page ->
+      page.map<EntryEntity, TimelineItem.Row> { TimelineItem.Row(it) }
+        .insertSeparators<TimelineItem.Row, TimelineItem> { before, after -> daySeparator(before, after, ZoneId.systemDefault()) }
+    }
+    .cachedIn(viewModelScope)
 
-  /** Grouping runs here; tests swap in a test dispatcher. */
-  internal var groupingDispatcher: CoroutineDispatcher = Dispatchers.Default
+  val state: StateFlow<TimelineUiState> = combine(query, swipedOnly, packages, repository.observeAppSummaries(), message) { q, swiped, pkgs, apps, msg ->
+    TimelineUiState(q, swiped, pkgs, apps, msg)
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packages = packages.value))
 
-  val state: StateFlow<TimelineUiState> = combine(
-    combine(query, swipedOnly, packageName) { q, s, p -> Triple(q, s, p) },
-    entries,
-    repository.observeAppSummaries(),
-    combine(limit, message) { l, m -> l to m },
-  ) { (q, swiped, pkg), list, apps, (max, msg) ->
-    TimelineUiState(q, swiped, pkg, apps, emptyList(), list.size >= max, msg) to list
-  }.map { (s, list) -> s.copy(items = withContext(groupingDispatcher) { groupByDay(list, ZoneId.systemDefault()) }) }
-    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState(packageName = route.packageName))
+  /** The screen has its first page (or knows there is none): lets the splash screen go. App screens do not hold it. */
+  fun onFirstPageLoaded() {
+    if (!scoped) startupGate.markReady()
+  }
 
   fun onQueryChange(value: String) {
     if (value == query.value) return // the field re-reports its initial text on every entry
     query.value = value
-    limit.value = NotificationRepository.PAGE_SIZE
   }
 
   fun onSwipedOnlyChange(value: Boolean) {
     swipedOnly.value = value
-    limit.value = NotificationRepository.PAGE_SIZE
   }
 
-  fun onAppFilter(pkg: String?) {
-    packageName.value = pkg
-    limit.value = NotificationRepository.PAGE_SIZE
+  /** Adds [pkg] to the selected apps, or removes it when it is selected. */
+  fun onAppToggled(pkg: String) {
+    packages.update { if (pkg in it) it - pkg else it + pkg }
   }
 
-  /** Called when the list reaches its end. */
-  fun loadMore() {
-    if (state.value.hasMore) limit.value += NotificationRepository.PAGE_SIZE
+  /** Back to all apps. */
+  fun onAppFilterCleared() {
+    packages.value = emptySet()
   }
 
   fun deleteApp() {
-    val pkg = packageName.value ?: return
+    val pkg = packages.value.singleOrNull() ?: return
     viewModelScope.launch {
       eraser.deleteApp(pkg)
-      leaveApp()
+      leaveApp(pkg)
     }
   }
 
-  /** The app's history is gone: an app-scoped screen closes, the all-apps screen drops its filter. */
-  private suspend fun leaveApp() {
-    if (scoped) _back.send(Unit) else packageName.value = null
+  /** The app's history is gone: an app-scoped screen closes, the all-apps screen drops the app from its filter. */
+  private suspend fun leaveApp(pkg: String) {
+    if (scoped) _back.send(Unit) else packages.update { it - pkg }
   }
 
   fun ignoreApp(deleteHistory: Boolean) {
-    val pkg = packageName.value ?: return
+    val pkg = packages.value.singleOrNull() ?: return
     viewModelScope.launch {
       eraser.ignoreApp(pkg, deleteHistory)
-      if (deleteHistory) leaveApp()
+      if (deleteHistory) leaveApp(pkg)
       message.value = UiMessage.AppIgnored
     }
   }
 
   fun export(format: ExportFormat, discard: () -> Unit = {}, open: () -> OutputStream?) {
-    viewModelScope.launch { message.value = exporter.exportTo(format, packageName.value, discard, open) }
+    viewModelScope.launch { message.value = exporter.exportTo(format, packages.value, discard, open) }
   }
 
   fun messageShown() {

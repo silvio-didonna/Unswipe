@@ -21,11 +21,16 @@ import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.detail.DetailContent
 import io.github.silviodidonna.unswipe.ui.detail.DetailUiState
 import io.github.silviodidonna.unswipe.ui.ignored.IgnoredContent
+import io.github.silviodidonna.unswipe.ui.keepalive.Brand
+import io.github.silviodidonna.unswipe.ui.keepalive.KeepAliveContent
 import io.github.silviodidonna.unswipe.ui.lock.LockScreen
+import io.github.silviodidonna.unswipe.ui.recording.KeepAliveCard
+import io.github.silviodidonna.unswipe.ui.recording.KeepAliveHint
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
 import io.github.silviodidonna.unswipe.ui.settings.SettingsContent
 import io.github.silviodidonna.unswipe.ui.settings.SettingsUiState
+import io.github.silviodidonna.unswipe.ui.timeline.AppFilterSheet
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineContent
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineUiState
 import java.time.LocalDate
@@ -57,10 +62,8 @@ class ScreenshotTest {
   private val apps = listOf(AppSummary("com.example.chat", "Chat", 2, 2_000), AppSummary("com.example.mail", "Mail", 1, 1_000))
   private val chat = entry(key = "a", title = "Lunch?", text = "Noon at the usual place", time = 1_700_000_000_000).copy(id = 1)
   private val mail = entry(key = "b", title = "Invoice", text = "Your invoice is ready", pkg = "com.example.mail", label = "Mail", time = 1_699_990_000_000).copy(id = 2)
-  private val timeline = TimelineUiState(
-    apps = apps,
-    items = listOf(TimelineItem.Header(LocalDate.of(2023, 11, 14), chat.postTime), TimelineItem.Row(chat), TimelineItem.Row(mail)),
-  )
+  private val timeline = TimelineUiState(apps = apps)
+  private val timelineItems = listOf(TimelineItem.Header(LocalDate.of(2023, 11, 14), chat.postTime), TimelineItem.Row(chat), TimelineItem.Row(mail))
   private val detailEntry = chat.copy(actionLabels = listOf("Reply", "Mute"), removalTime = chat.postTime + 60_000, removalReason = RemovalReason.Swiped)
 
   private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
@@ -69,7 +72,7 @@ class ScreenshotTest {
   }
 
   private fun timeline(dark: Boolean) = shot("timeline${if (dark) "_dark" else ""}", dark) {
-    TimelineContent(timeline, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(timeline, pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
   }
 
   @Test fun timelineLight() = timeline(false)
@@ -77,7 +80,7 @@ class ScreenshotTest {
   @Test fun timelineDark() = timeline(true)
 
   @Test fun timelineEmpty() = shot("timeline_empty") {
-    TimelineContent(TimelineUiState(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(TimelineUiState(), pagingItems(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
   }
 
   @Test fun apps() = shot("apps") { AppsContent(apps, SnackbarHostState(), {}, {}, {}) }
@@ -103,7 +106,7 @@ class ScreenshotTest {
         retention = RetentionPeriod.Days30, attachmentsEnabled = true, attachmentCapBytes = 250L * 1024 * 1024, lockEnabled = true,
         lockGraceMinutes = 1, apps = apps, excludedApps = setOf("com.example.mail"), storageBytes = 2_000_000,
       ),
-      {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {},
+      {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {},
     )
   }
 
@@ -111,9 +114,13 @@ class ScreenshotTest {
 
   @Test fun settingsDark() = settings(true)
 
+  @Test fun keepAlive() = shot("keep_alive") { KeepAliveContent(Brand.Xiaomi, {}, {}) }
+
+  @Test fun keepAliveStaleCard() = shot("keep_alive_stale_card") { KeepAliveCard(KeepAliveHint.Stale, {}, {}) }
+
   @Test fun lock() = shot("lock") { LockScreen({}) }
 
-  @Test fun onboarding() = shot("onboarding") { OnboardingScreen({}) }
+  @Test fun onboarding() = shot("onboarding") { OnboardingScreen({}, {}, {}) }
 
   @Test fun recordingStoppedBanner() = shot("recording_stopped_banner") { RecordingStoppedBanner({}) }
 
@@ -123,5 +130,19 @@ class ScreenshotTest {
     rule.waitForIdle()
     // The dialog is its own window, so the root node alone would miss it.
     captureScreenRoboImage("src/test/screenshots/export_dialog.png")
+  }
+
+  @Test fun timelineWithAppFilterChips() = shot("timeline_app_filter") {
+    TimelineContent(
+      TimelineUiState(apps = apps, packages = setOf("com.example.chat", "com.example.mail")),
+      pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {},
+    )
+  }
+
+  @OptIn(ExperimentalRoborazziApi::class)
+  @Test fun appFilterSheet() {
+    rule.setContent { TestTheme { AppFilterSheet(apps, setOf("com.example.mail"), {}, {}, {}) } }
+    rule.waitForIdle()
+    captureScreenRoboImage("src/test/screenshots/app_filter_sheet.png")
   }
 }

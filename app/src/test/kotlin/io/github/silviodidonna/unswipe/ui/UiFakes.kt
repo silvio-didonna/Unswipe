@@ -35,6 +35,7 @@ class UiFixture {
     get() = dao.entries.value
     set(value) {
       dao.entries.value = value.mapIndexed { i, e -> if (e.id != 0L) e else e.copy(id = i + 1L) }
+      dao.changed()
     }
 
   fun close() {
@@ -51,6 +52,9 @@ class FakeSettingsRepository : SettingsRepository {
   override val attachmentExcludedApps = MutableStateFlow(emptySet<String>())
   override val lockEnabled = MutableStateFlow(false)
   override val lockGraceMinutes = MutableStateFlow(0)
+  override val keepAliveOffered = MutableStateFlow(false)
+  override val staleHours = MutableStateFlow(12)
+  override val staleDismissedFor = MutableStateFlow(0L)
 
   override fun setRetentionPeriod(value: RetentionPeriod) { retentionPeriod.value = value }
 
@@ -67,6 +71,12 @@ class FakeSettingsRepository : SettingsRepository {
   override fun setLockEnabled(value: Boolean) { lockEnabled.value = value }
 
   override fun setLockGraceMinutes(minutes: Int) { lockGraceMinutes.value = minutes }
+
+  override fun setKeepAliveOffered(value: Boolean) { keepAliveOffered.value = value }
+
+  override fun setStaleHours(hours: Int) { staleHours.value = hours }
+
+  override fun setStaleDismissedFor(postTime: Long) { staleDismissedFor.value = postTime }
 }
 
 /** Waits (in real time too, for the export on the IO dispatcher) until [predicate] holds. */

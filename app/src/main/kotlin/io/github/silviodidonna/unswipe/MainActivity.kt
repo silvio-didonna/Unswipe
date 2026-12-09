@@ -2,7 +2,9 @@ package io.github.silviodidonna.unswipe
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -21,23 +23,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.silviodidonna.unswipe.ui.StartupGate
 import io.github.silviodidonna.unswipe.ui.lock.DeviceAuth
 import io.github.silviodidonna.unswipe.ui.lock.LocalDeviceAuth
 import io.github.silviodidonna.unswipe.ui.lock.LockGate
 import io.github.silviodidonna.unswipe.ui.lock.LockViewModel
 import io.github.silviodidonna.unswipe.ui.nav.AppNavigation
+import io.github.silviodidonna.unswipe.ui.common.openPrivacyPolicy
 import io.github.silviodidonna.unswipe.ui.recording.OnboardingScreen
 import io.github.silviodidonna.unswipe.ui.recording.RecordingState
 import io.github.silviodidonna.unswipe.ui.recording.RecordingStoppedBanner
+import io.github.silviodidonna.unswipe.ui.recording.bannerMessage
 import io.github.silviodidonna.unswipe.ui.recording.RecordingViewModel
 import io.github.silviodidonna.unswipe.ui.recording.showBanner
 import io.github.silviodidonna.unswipe.ui.theme.UnswipeTheme
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -47,7 +54,12 @@ class MainActivity : FragmentActivity() {
   private val lock: LockViewModel by viewModels()
   private lateinit var auth: DeviceAuth
 
+  @Inject lateinit var startupGate: StartupGate
+
   override fun onCreate(savedInstanceState: Bundle?) {
+    val start = SystemClock.uptimeMillis()
+    // Before super.onCreate. Holds the splash until the timeline has data; the gate caps the wait.
+    installSplashScreen().setKeepOnScreenCondition { startupGate.keepSplash(SystemClock.uptimeMillis() - start) }
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     auth = DeviceAuth(this, lock)
@@ -62,6 +74,7 @@ class MainActivity : FragmentActivity() {
     setContent {
       UnswipeTheme {
         val state by recording.state.collectAsStateWithLifecycle()
+        val hint by recording.hint.collectAsStateWithLifecycle()
         val locked by lock.locked.collectAsStateWithLifecycle()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
           BackHandler(enabled = locked, onBack = ::finish)
@@ -75,18 +88,22 @@ class MainActivity : FragmentActivity() {
                   recording.onboardingContinued()
                   openAccessSettings()
                 },
+                // Declining leaves access off: the app stays usable and the stopped banner offers to turn it on (DECISIONS #25).
+                onDecline = recording::onboardingContinued,
+                onPrivacyPolicy = ::openPrivacyPolicyOrToast,
               )
             } else {
               Column {
                 if (state.showBanner) {
                   RecordingStoppedBanner(
                     onTurnOn = ::openAccessSettings,
+                    message = state.bannerMessage,
                     modifier = Modifier.background(MaterialTheme.colorScheme.errorContainer).statusBarsPadding(),
                   )
                 }
                 // The screens' Scaffolds handle the insets; the banner already took the status bar.
                 val content = if (state.showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
-                CompositionLocalProvider(LocalDeviceAuth provides auth) { AppNavigation(modifier = content.weight(1f)) }
+                CompositionLocalProvider(LocalDeviceAuth provides auth) { AppNavigation(hint, recording::hintOpened, recording::hintDismissed, content.weight(1f)) }
               }
             }
           }
@@ -114,6 +131,10 @@ class MainActivity : FragmentActivity() {
 
   private fun unlock() {
     if (auth.canEnforce()) auth.authenticate() else lock.unlock()
+  }
+
+  private fun openPrivacyPolicyOrToast() {
+    if (!openPrivacyPolicy()) Toast.makeText(this, R.string.privacy_policy_unavailable, Toast.LENGTH_LONG).show()
   }
 
   private fun openAccessSettings() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))

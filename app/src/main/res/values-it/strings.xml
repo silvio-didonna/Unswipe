@@ -1,9 +1,17 @@
 <resources>
     <string name="app_name">Unswipe</string>
-    <string name="onboarding_title">Conserva la cronologia delle notifiche</string>
-    <string name="onboarding_disclosure">Unswipe ha bisogno dell\'accesso alle notifiche per registrare quelle che riceve questo telefono, così puoi rileggerne una anche dopo averla rimossa.\n\nCosa legge: nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.\n\nDove va: da nessuna parte. Tutto resta cifrato su questo dispositivo. Unswipe non ha accesso alla rete e non condivide nulla.\n\nPuoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche. La cronologia salvata resta nell\'app.</string>
+    <string name="onboarding_title">Conserva la cronologia delle notifiche, offline e privata</string>
     <string name="onboarding_continue">Vai alle Impostazioni</string>
+    <string name="onboarding_decline">Non ora</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_no_internet">Nessun permesso internet: l\'app non può connettersi alla rete.</string>
+    <string name="settings_privacy_on_device">La cronologia è salvata solo su questo dispositivo, cifrata.</string>
+    <string name="settings_privacy_no_analytics">Nessuna analisi d\'uso, pubblicità o segnalazione di crash.</string>
+    <string name="privacy_policy_open">Leggi l\'informativa sulla privacy</string>
+    <string name="privacy_policy_unavailable">Nessuna app trovata per aprire l\'informativa sulla privacy</string>
     <string name="recording_stopped">La registrazione è ferma. Le nuove notifiche non vengono salvate.</string>
+    <string name="recording_disconnected">L\'accesso è attivo ma Unswipe non è collegata. Apri le impostazioni e disattiva e riattiva Unswipe.</string>
     <string name="recording_turn_on">Attiva</string>
 
     <string name="back">Indietro</string>
@@ -16,7 +24,9 @@
     <string name="clear_search">Cancella ricerca</string>
     <string name="filter_swiped">Rimosse da me</string>
     <string name="filter_app">App</string>
-    <string name="filter_all_apps">Tutte le app</string>
+    <string name="filter_apps_title">Filtra per app</string>
+    <string name="filter_apps_clear">Azzera</string>
+    <string name="filter_remove_app">Rimuovi %1$s dal filtro</string>
     <string name="timeline_empty">Nessuna notifica salvata.</string>
     <string name="search_empty">Nessuna notifica corrisponde.</string>
     <plurals name="entry_count">
@@ -26,6 +36,7 @@
     </plurals>
 
     <string name="export_app">Esporta questa app</string>
+    <string name="export_filtered">Esporta le app selezionate</string>
     <string name="ignore_app">Ignora questa app</string>
     <string name="delete_app_history">Elimina la cronologia di questa app</string>
     <string name="delete_app_title">Eliminare tutto di %1$s?</string>
@@ -96,4 +107,38 @@
     <string name="lock_locked">Unswipe è bloccata</string>
     <string name="lock_unlock">Sblocca</string>
     <string name="lock_needs_screen_lock">Imposta prima un blocco schermo o un\'impronta nelle impostazioni di sistema, poi attiva il Blocco.</string>
+    <string name="onboarding_point_reads">Legge nome dell\'app, titolo, testo, righe dei messaggi, etichette dei pulsanti e, solo se lo attivi, le immagini di ogni notifica.</string>
+    <string name="onboarding_point_private">Resta su questo dispositivo, cifrata. Unswipe non richiede il permesso internet e non ha analisi d\'uso né pubblicità.</string>
+    <string name="onboarding_point_retention">Conservato 30 giorni per impostazione predefinita. Cambialo in Impostazioni o conserva tutto.</string>
+    <string name="onboarding_point_export">Esportato solo se lo richiedi. Un file esportato non è cifrato e sei tu a scegliere dove va.</string>
+    <string name="onboarding_footer">Serve l\'accesso alle notifiche per rileggerne una dopo averla rimossa. Puoi disattivarlo in qualsiasi momento in Impostazioni, sotto Accesso alle notifiche; la cronologia salvata resta nell\'app.</string>
+    <string name="settings_cap_short_mb">%1$d MB</string>
+    <string name="settings_cap_short_gb">%1$d GB</string>
+    <string name="keepalive_title">Mantieni attiva la registrazione</string>
+    <string name="keepalive_intro">Alcuni telefoni chiudono le app in background per risparmiare batteria. Questo può impedire a Unswipe di salvare le notifiche. Questi passaggi aiutano a evitarlo.</string>
+    <string name="keepalive_step_battery">1. Batteria</string>
+    <string name="keepalive_battery_text">Permetti a Unswipe di funzionare senza restrizioni della batteria.</string>
+    <string name="keepalive_battery_button">Apri impostazioni batteria</string>
+    <string name="keepalive_step_brand">2. Marca del telefono</string>
+    <string name="keepalive_brand_huawei">Huawei e Honor: apri Impostazioni, Batteria, Avvio app. Trova Unswipe, disattiva la gestione automatica, poi consenti Avvio automatico, Avvio secondario ed Esecuzione in background.</string>
+    <string name="keepalive_brand_xiaomi">Xiaomi, Redmi e POCO: apri Impostazioni, App, Gestisci app, Unswipe. Attiva Avvio automatico, poi imposta Risparmio batteria su Nessuna restrizione.</string>
+    <string name="keepalive_brand_oppo">Oppo, Realme e OnePlus: apri Impostazioni, App, Unswipe. Consenti Avvio automatico e Attività in background, e imposta l\'uso della batteria su Senza restrizioni.</string>
+    <string name="keepalive_brand_samsung">Samsung: apri Impostazioni, Batteria, Limiti di utilizzo in background. Controlla che Unswipe non sia negli elenchi delle app in stop, poi imposta l\'uso della batteria su Senza restrizioni.</string>
+    <string name="keepalive_brand_vivo">Vivo e iQOO: apri Impostazioni, Batteria, Consumo energetico in background. Imposta Unswipe su consumo elevato consentito e consenti l\'Avvio automatico.</string>
+    <string name="keepalive_brand_other">Apri le impostazioni della batteria o delle app del telefono. Permetti a Unswipe di avviarsi da solo e di funzionare in background, e imposta l\'uso della batteria su Senza restrizioni. I nomi cambiano da marca a marca.</string>
+    <string name="keepalive_brand_button">Apri impostazioni</string>
+    <string name="keepalive_step_recents">3. Blocca nelle app recenti</string>
+    <string name="keepalive_recents_text">Apri la schermata delle app recenti e trova Unswipe. Usa il suo menu o l\'icona e scegli Blocca o Mantieni aperta; su alcuni telefoni tocchi l\'icona del lucchetto o trascini la scheda verso il basso. Un\'app bloccata non viene chiusa da Cancella tutto.</string>
+    <string name="keepalive_offer_text">Alcuni telefoni fermano le app in background. Pochi passaggi mantengono attiva la registrazione di Unswipe.</string>
+    <string name="keepalive_stale_text">Da un po\' non viene salvata nessuna nuova notifica. Il telefono potrebbe aver fermato Unswipe.</string>
+    <string name="keepalive_show">Mostrami</string>
+    <string name="keepalive_fix">Risolvi</string>
+    <string name="keepalive_dismiss">Ignora</string>
+    <string name="settings_keepalive_open">Passaggi per mantenere attiva la registrazione</string>
+    <string name="settings_stale_title">Avvisa se non viene salvato nulla per</string>
+    <plurals name="settings_stale_hours">
+        <item quantity="one">%1$d ora</item>
+        <item quantity="many">%1$d ore</item>
+        <item quantity="other">%1$d ore</item>
+    </plurals>
 </resources>

@@ -1,9 +1,17 @@
 <resources>
     <string name="app_name">Unswipe</string>
-    <string name="onboarding_title">Keep your notification history</string>
-    <string name="onboarding_disclosure">Unswipe needs notification access to record the notifications this phone receives, so you can read one again after you swipe it away.\n\nWhat it reads: the app name, title, text, message lines, button labels and, only if you turn it on, images of each notification.\n\nWhere it goes: nowhere. Everything stays encrypted on this device. Unswipe has no network access and shares nothing.\n\nYou can turn this off at any time in Settings under Notification access. Your saved history stays in the app.</string>
+    <string name="onboarding_title">Keep your notification history, offline and private</string>
     <string name="onboarding_continue">Continue to Settings</string>
+    <string name="onboarding_decline">Not now</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_no_internet">No internet permission: the app cannot connect to the network.</string>
+    <string name="settings_privacy_on_device">History is stored only on this device, encrypted.</string>
+    <string name="settings_privacy_no_analytics">No analytics, ads or crash reporting.</string>
+    <string name="privacy_policy_open">Read the privacy policy</string>
+    <string name="privacy_policy_unavailable">No app found to open the privacy policy</string>
     <string name="recording_stopped">Recording is stopped. New notifications are not being saved.</string>
+    <string name="recording_disconnected">Access is on but Unswipe is not connected. Open the settings and turn Unswipe off and on.</string>
     <string name="recording_turn_on">Turn on</string>
 
     <string name="back">Back</string>
@@ -15,8 +23,10 @@
     <string name="search">Search notifications</string>
     <string name="clear_search">Clear search</string>
     <string name="filter_swiped">Swiped by me</string>
-    <string name="filter_app">App</string>
-    <string name="filter_all_apps">All apps</string>
+    <string name="filter_app">Apps</string>
+    <string name="filter_apps_title">Filter by app</string>
+    <string name="filter_apps_clear">Clear</string>
+    <string name="filter_remove_app">Remove %1$s from the filter</string>
     <string name="timeline_empty">No notifications saved yet.</string>
     <string name="search_empty">No notification matches.</string>
     <plurals name="entry_count">
@@ -25,6 +35,7 @@
     </plurals>
 
     <string name="export_app">Export this app</string>
+    <string name="export_filtered">Export the selected apps</string>
     <string name="ignore_app">Ignore this app</string>
     <string name="delete_app_history">Delete this app\'s history</string>
     <string name="delete_app_title">Delete all from %1$s?</string>
@@ -94,4 +105,37 @@
     <string name="lock_locked">Unswipe is locked</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_needs_screen_lock">Set a screen lock or fingerprint in the system settings first, then turn the Lock on.</string>
+    <string name="onboarding_point_reads">Reads the app name, title, text, message lines, button labels and, only if you turn it on, images of each notification.</string>
+    <string name="onboarding_point_private">Stays on this device, encrypted. Unswipe does not request internet permission and has no analytics or ads.</string>
+    <string name="onboarding_point_retention">Kept for 30 days by default. Change it in Settings or keep everything.</string>
+    <string name="onboarding_point_export">Exported only when you ask. An exported file is not encrypted, and you choose where it goes.</string>
+    <string name="onboarding_footer">Needs notification access so you can read a notification again after you swipe it away. Turn it off any time in Settings under Notification access; your saved history stays in the app.</string>
+    <string name="settings_cap_short_mb">%1$d MB</string>
+    <string name="settings_cap_short_gb">%1$d GB</string>
+    <string name="keepalive_title">Keep recording on</string>
+    <string name="keepalive_intro">Some phones close apps in the background to save battery. This can stop Unswipe from saving notifications. These steps help prevent it.</string>
+    <string name="keepalive_step_battery">1. Battery</string>
+    <string name="keepalive_battery_text">Allow Unswipe to run without battery restrictions.</string>
+    <string name="keepalive_battery_button">Open battery settings</string>
+    <string name="keepalive_step_brand">2. Your phone brand</string>
+    <string name="keepalive_brand_huawei">Huawei and Honor: open Settings, Battery, App launch. Find Unswipe, turn off automatic management, then allow Auto-launch, Secondary launch and Run in background.</string>
+    <string name="keepalive_brand_xiaomi">Xiaomi, Redmi and POCO: open Settings, Apps, Manage apps, Unswipe. Turn on Autostart, then set Battery saver to No restrictions.</string>
+    <string name="keepalive_brand_oppo">Oppo, Realme and OnePlus: open Settings, Apps, Unswipe. Allow Auto-launch and Background activity, and set battery usage to Unrestricted.</string>
+    <string name="keepalive_brand_samsung">Samsung: open Settings, Battery, Background usage limits. Make sure Unswipe is not in the sleeping apps lists, then set its battery usage to Unrestricted.</string>
+    <string name="keepalive_brand_vivo">Vivo and iQOO: open Settings, Battery, Background power consumption. Set Unswipe to allow high consumption, and allow Autostart for it.</string>
+    <string name="keepalive_brand_other">Open the battery or app settings of your phone. Allow Unswipe to start automatically and to run in the background, and set its battery usage to Unrestricted. Names differ between brands.</string>
+    <string name="keepalive_brand_button">Open settings</string>
+    <string name="keepalive_step_recents">3. Lock in recents</string>
+    <string name="keepalive_recents_text">Open the recent apps screen and find Unswipe. Use its menu or icon and choose Lock or Keep open; on some phones you tap a lock icon or pull the card down. A locked app is not closed by Clear all.</string>
+    <string name="keepalive_offer_text">Some phones stop apps in the background. A few steps keep Unswipe recording.</string>
+    <string name="keepalive_stale_text">No new notification has been saved for a while. Your phone may have stopped Unswipe.</string>
+    <string name="keepalive_show">Show me</string>
+    <string name="keepalive_fix">Fix</string>
+    <string name="keepalive_dismiss">Dismiss</string>
+    <string name="settings_keepalive_open">Steps to keep recording on</string>
+    <string name="settings_stale_title">Warn when nothing is saved for</string>
+    <plurals name="settings_stale_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
 </resources>

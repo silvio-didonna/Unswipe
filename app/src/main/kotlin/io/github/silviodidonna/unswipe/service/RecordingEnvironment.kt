@@ -2,6 +2,7 @@ package io.github.silviodidonna.unswipe.service
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -18,6 +19,9 @@ interface RecordingEnvironment {
 
   fun requestRebind()
 
+  /** Disables then re-enables our listener component, which makes the system rebind it when requestRebind did not. */
+  fun restartListenerComponent()
+
   var onboardingDone: Boolean
 }
 
@@ -30,6 +34,13 @@ class AndroidRecordingEnvironment @Inject constructor(
 
   override fun requestRebind() =
     NotificationListenerService.requestRebind(ComponentName(context, UnswipeListenerService::class.java))
+
+  override fun restartListenerComponent() {
+    val component = ComponentName(context, UnswipeListenerService::class.java)
+    for (state in intArrayOf(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)) {
+      context.packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+    }
+  }
 
   override var onboardingDone: Boolean
     get() = prefs.getBoolean("onboarding_done", false)

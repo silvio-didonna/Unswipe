@@ -18,19 +18,12 @@ sealed interface TimelineItem {
   }
 }
 
-/** Inserts a header before the first Entry of each local day; [entries] must already be sorted. */
-fun groupByDay(entries: List<EntryEntity>, zone: ZoneId): List<TimelineItem> {
-  val out = ArrayList<TimelineItem>(entries.size + 8)
-  var current: LocalDate? = null
-  for (entry in entries) {
-    val day = Instant.ofEpochMilli(entry.postTime).atZone(zone).toLocalDate()
-    if (day != current) {
-      out += TimelineItem.Header(day, entry.postTime)
-      current = day
-    }
-    out += TimelineItem.Row(entry)
-  }
-  return out
+/** The day header to put between two neighbouring [Row]s of a sorted timeline, or null when they share a local day. */
+fun daySeparator(before: TimelineItem.Row?, after: TimelineItem.Row?, zone: ZoneId): TimelineItem.Header? {
+  if (after == null) return null
+  val day = Instant.ofEpochMilli(after.entry.postTime).atZone(zone).toLocalDate()
+  val previous = before?.let { Instant.ofEpochMilli(it.entry.postTime).atZone(zone).toLocalDate() }
+  return if (day != previous) TimelineItem.Header(day, after.entry.postTime) else null
 }
 
 /** Power-of-two decode factor so that the longer side ends up at most [maxSide] pixels. */

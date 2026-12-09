@@ -53,6 +53,11 @@ class OtherViewModelsTest {
     assertEquals(listOf("Mail"), vm.state.value.apps!!.map { it.appLabel })
   }
 
+  @Test fun appsAndIgnoredAreNullUntilTheFirstLoad() = runTest {
+    assertNull(AppsViewModel(fx.repository, fx.eraser, fx.exporter).state.value.apps)
+    assertNull(IgnoredViewModel(fx.repository).state.value.apps)
+  }
+
   @Test fun appsExportOnlyThatApp() = runTest {
     fx.seeded = listOf(entry("a"), entry("c", pkg = "com.example.mail", label = "Mail"))
     val vm = apps()

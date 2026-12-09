@@ -1,5 +1,8 @@
 package io.github.silviodidonna.unswipe.data
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.data.db.AttachmentEntity
 import io.github.silviodidonna.unswipe.data.db.EntryDao
@@ -59,22 +62,17 @@ class NotificationRepository @Inject constructor(
     return dropped.map { it.fileName }
   }
 
-  /** Newest first; the UI pages by raising [limit]. [swipedOnly] keeps Entries whose Removal reason is Swiped. */
-  fun observeEntries(
-    packageName: String? = null,
-    swipedOnly: Boolean = false,
-    limit: Int = PAGE_SIZE,
-  ): Flow<List<EntryEntity>> = entries.observeEntries(packageName, swipedOnly, limit)
-
-  /** Full-text search; a blank query lists everything. */
-  fun search(
-    input: String,
-    packageName: String? = null,
-    swipedOnly: Boolean = false,
-    limit: Int = PAGE_SIZE,
-  ): Flow<List<EntryEntity>> =
-    FtsQuery.build(input)?.let { entries.search(it, packageName, swipedOnly, limit) }
-      ?: entries.observeEntries(packageName, swipedOnly, limit)
+  /**
+   * Newest first, loaded in pages of [PAGE_SIZE] as the UI scrolls. A blank [input] lists everything, otherwise
+   * full-text search. Only Entries of [packages] are listed; an empty set means all apps. [swipedOnly] keeps Entries whose Removal reason is Swiped.
+   */
+  fun entries(input: String = "", packages: Set<String> = emptySet(), swipedOnly: Boolean = false): Flow<PagingData<EntryEntity>> {
+    val fts = FtsQuery.build(input)
+    val list = packages.toList()
+    return Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
+      if (fts == null) entries.pagedEntries(list.isEmpty(), list, swipedOnly) else entries.search(fts, list.isEmpty(), list, swipedOnly)
+    }.flow
+  }
 
   fun observeEntry(id: Long): Flow<EntryEntity?> = entries.observeEntry(id)
 
@@ -88,9 +86,10 @@ class NotificationRepository @Inject constructor(
       ignored.map { IgnoredAppInfo(it.packageName, byPackage[it.packageName]?.appLabel, byPackage[it.packageName]?.count ?: 0) }
     }
 
-  /** Entries with id above [afterId], oldest first, with their Messages and Attachments (export paging). */
-  suspend fun entriesForExport(packageName: String?, afterId: Long, limit: Int): List<EntryWithDetails> {
-    val page = entries.entriesAfter(packageName, afterId, limit)
+  /** Entries with id above [afterId], oldest first, with their Messages and Attachments (export paging); empty [packages] means all apps. */
+  suspend fun entriesForExport(packages: Set<String>, afterId: Long, limit: Int): List<EntryWithDetails> {
+    val list = packages.toList()
+    val page = entries.entriesAfter(list.isEmpty(), list, afterId, limit)
     if (page.isEmpty()) return emptyList()
     val ids = page.map { it.id }
     val messages = entries.messagesOfEntries(ids).groupBy { it.entryId }

@@ -11,6 +11,8 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.silviodidonna.unswipe.ui.apps.AppsScreen
 import io.github.silviodidonna.unswipe.ui.detail.DetailScreen
 import io.github.silviodidonna.unswipe.ui.ignored.IgnoredScreen
+import io.github.silviodidonna.unswipe.ui.keepalive.KeepAliveScreen
+import io.github.silviodidonna.unswipe.ui.recording.KeepAliveHint
 import io.github.silviodidonna.unswipe.ui.settings.SettingsScreen
 import io.github.silviodidonna.unswipe.ui.timeline.TimelineScreen
 
@@ -26,7 +28,7 @@ internal fun MutableList<NavKey>.popDeletedApp(packageName: String) {
 }
 
 @Composable
-fun AppNavigation(modifier: Modifier = Modifier) {
+fun AppNavigation(hint: KeepAliveHint, onHintOpened: () -> Unit, onHintDismissed: () -> Unit, modifier: Modifier = Modifier) {
   val backStack = rememberNavBackStack(TimelineRoute())
   val back = { backStack.removeLastOrNull(); Unit }
   NavDisplay(
@@ -43,11 +45,19 @@ fun AppNavigation(modifier: Modifier = Modifier) {
           onOpenApps = { backStack.push(AppsRoute) },
           onOpenSettings = { backStack.push(SettingsRoute) },
           onBack = if (route.packageName != null) back else null,
+          // The card belongs to the main timeline, not to the timeline of one app.
+          hint = if (route.packageName == null) hint else KeepAliveHint.None,
+          onOpenHint = {
+            onHintOpened()
+            backStack.push(KeepAliveRoute)
+          },
+          onDismissHint = onHintDismissed,
         )
       }
       entry<AppsRoute> { AppsScreen(onOpenApp = { backStack.push(TimelineRoute(it)) }, onBack = back) }
       entry<DetailRoute> { DetailScreen(it, onBack = back, onAppDeleted = backStack::popDeletedApp) }
-      entry<SettingsRoute> { SettingsScreen(onOpenIgnored = { backStack.push(IgnoredRoute) }, onBack = back) }
+      entry<SettingsRoute> { SettingsScreen(onOpenIgnored = { backStack.push(IgnoredRoute) }, onOpenKeepAlive = { backStack.push(KeepAliveRoute) }, onBack = back) }
+      entry<KeepAliveRoute> { KeepAliveScreen(onBack = back) }
       entry<IgnoredRoute> { IgnoredScreen(onBack = back) }
     },
   )
