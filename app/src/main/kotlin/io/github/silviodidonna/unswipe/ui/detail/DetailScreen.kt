@@ -134,7 +134,6 @@ private fun Context.launchIntentOf(packageName: String): Intent? =
 fun DetailContent(
   state: DetailUiState,
   entry: EntryEntity,
-  query: String = "",
   snackbar: SnackbarHostState,
   loadImage: suspend (String) -> ImageBitmap?,
   onOpenApp: (() -> Unit)?,
@@ -142,6 +141,7 @@ fun DetailContent(
   onDelete: () -> Unit,
   onIgnore: () -> Unit,
   onDeleteApp: () -> Unit,
+  query: String = "",
 ) {
   val terms = remember(query) { searchTerms(query) }
   val marker = MaterialTheme.colorScheme.tertiaryContainer
