@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object AppsRoute : NavKey
 
-@Serializable data class DetailRoute(val id: Long) : NavKey
+@Serializable data class DetailRoute(val id: Long, val query: String = "") : NavKey
 
 @Serializable data object IgnoredRoute : NavKey
 

@@ -59,7 +59,7 @@ class TimelineAndListsTest {
     state: TimelineUiState,
     list: List<TimelineItem> = emptyList(),
     loading: Boolean = false,
-    onOpenEntry: (Long) -> Unit = {},
+    onOpenEntry: (Long, String) -> Unit = { _, _ -> },
     onSwipedOnly: (Boolean) -> Unit = {},
     onBack: (() -> Unit)? = null,
     onExport: () -> Unit = {},
@@ -96,7 +96,7 @@ class TimelineAndListsTest {
         refresh = items.loadState.refresh
         TimelineContent(
           state = TimelineUiState(), items = items, snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = {}, onAppToggled = {}, onAppFilterCleared = {},
-          onOpenEntry = {}, onOpenApps = {}, onOpenSettings = {}, onBack = null, onExport = {}, onIgnore = {}, onDelete = {},
+          onOpenEntry = { _, _ -> }, onOpenApps = {}, onOpenSettings = {}, onBack = null, onExport = {}, onIgnore = {}, onDelete = {},
         )
       }
     }
@@ -111,7 +111,7 @@ class TimelineAndListsTest {
       TestTheme {
         TimelineContent(
           state = state, items = pagingItems(many), snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = {}, onAppToggled = {}, onAppFilterCleared = {},
-          onOpenEntry = {}, onOpenApps = {}, onOpenSettings = {}, onBack = null, onExport = {}, onIgnore = {}, onDelete = {},
+          onOpenEntry = { _, _ -> }, onOpenApps = {}, onOpenSettings = {}, onBack = null, onExport = {}, onIgnore = {}, onDelete = {},
         )
       }
     }
@@ -130,7 +130,7 @@ class TimelineAndListsTest {
 
   @Test fun rowOpensItsEntry() {
     var opened: Long? = null
-    timeline(TimelineUiState(), items, onOpenEntry = { opened = it })
+    timeline(TimelineUiState(), items, onOpenEntry = { id, _ -> opened = id })
     rule.onNodeWithText("Lunch?").performClick()
     assertEquals(7L, opened)
   }

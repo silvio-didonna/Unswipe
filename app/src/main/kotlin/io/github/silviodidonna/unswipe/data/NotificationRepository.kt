@@ -31,14 +31,16 @@ class NotificationRepository @Inject constructor(
   private val entries: EntryDao,
   private val ignoredApps: IgnoredAppDao,
 ) {
-  /** Stores a new Entry; returns its id, or null for an Ignored app or an identical update. */
+  /**
+   * Stores a new Entry; returns its id, or null for an Ignored app or an identical update. Messaging apps resend the
+   * whole conversation with every update, so the Entry keeps only the [messages] not stored yet for this notification.
+   */
   suspend fun insert(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Long? {
     if (ignoredApps.isIgnored(entry.packageName)) return null
     val last = entries.latestForKey(entry.notificationKey)
-    if (last != null && last.removalReason == null && last.sameContentAs(entry) && sameMessages(entries.messagesOf(last.id), messages)) {
-      return null
-    }
-    return entries.insertWithMessages(entry, messages)
+    val fresh = if (messages.isEmpty()) messages else newMessages(entries.recentMessagesForKey(entry.notificationKey, HISTORY_LIMIT), messages)
+    if (last != null && last.removalReason == null && last.sameContentAs(entry) && fresh.isEmpty()) return null
+    return entries.insertWithMessages(entry, fresh)
   }
 
   suspend fun addAttachment(entryId: Long, fileName: String, messageId: Long? = null) {
@@ -129,8 +131,21 @@ class NotificationRepository @Inject constructor(
 
   companion object {
     const val PAGE_SIZE = 50
-  }
 
-  private fun sameMessages(stored: List<MessageEntity>, new: List<MessageEntity>) =
-    stored.size == new.size && stored.zip(new).all { (a, b) -> a.sameContentAs(b) }
+    /** Android shows at most 7 Messages per notification; this leaves room for several updates in a row. */
+    private const val HISTORY_LIMIT = 100
+  }
+}
+
+/**
+ * The part of [incoming] not in [history] yet. [incoming] repeats the end of [history] (the app resent the
+ * conversation), is already inside it (older Messages were dropped), or is unrelated (a reset): then all of it is new.
+ */
+internal fun newMessages(history: List<MessageEntity>, incoming: List<MessageEntity>): List<MessageEntity> {
+  if (history.windowed(incoming.size).any { w -> w.indices.all { w[it].sameContentAs(incoming[it]) } }) return emptyList()
+  for (start in history.indices) {
+    val overlap = history.size - start
+    if (overlap <= incoming.size && (0 until overlap).all { history[start + it].sameContentAs(incoming[it]) }) return incoming.drop(overlap)
+  }
+  return incoming
 }

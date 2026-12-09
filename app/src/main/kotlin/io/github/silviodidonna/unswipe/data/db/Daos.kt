@@ -37,6 +37,17 @@ abstract class EntryDao {
   @Query("SELECT * FROM message WHERE entryId = :entryId ORDER BY id")
   abstract suspend fun messagesOf(entryId: Long): List<MessageEntity>
 
+  /** The newest [limit] Messages stored for a notification [key], across all its Entries, oldest first. */
+  @Query(
+    """
+    SELECT * FROM (
+      SELECT m.* FROM message m JOIN entry e ON e.id = m.entryId
+      WHERE e.notificationKey = :key ORDER BY m.id DESC LIMIT :limit
+    ) ORDER BY id
+    """,
+  )
+  abstract suspend fun recentMessagesForKey(key: String, limit: Int): List<MessageEntity>
+
   @Query("SELECT * FROM message WHERE entryId = :entryId ORDER BY id")
   abstract fun observeMessages(entryId: Long): Flow<List<MessageEntity>>
 

@@ -41,7 +41,7 @@ fun AppNavigation(hint: KeepAliveHint, onHintOpened: () -> Unit, onHintDismissed
       entry<TimelineRoute> { route ->
         TimelineScreen(
           route = route,
-          onOpenEntry = { backStack.push(DetailRoute(it)) },
+          onOpenEntry = { id, query -> backStack.push(DetailRoute(id, query)) },
           onOpenApps = { backStack.push(AppsRoute) },
           onOpenSettings = { backStack.push(SettingsRoute) },
           onBack = if (route.packageName != null) back else null,
