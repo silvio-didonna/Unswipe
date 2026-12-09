@@ -78,9 +78,6 @@ fun DetailScreen(route: DetailRoute, onBack: () -> Unit, onAppDeleted: (String) 
   LaunchedEffect(state.loaded, entry == null) { if (state.loaded && entry == null) state.deletedApp?.let(onAppDeleted) ?: onBack() }
   if (entry == null) return
   val context = LocalContext.current
-  val terms = remember(route.query) { searchTerms(route.query) }
-  val marker = MaterialTheme.colorScheme.tertiaryContainer
-  val onMarker = MaterialTheme.colorScheme.onTertiaryContainer
   // Resolvable through the <queries> launcher intent; null when the app is gone or has no launcher.
   val launchIntent = remember(entry.packageName) { context.launchIntentOf(entry.packageName) }
   var dialog by rememberSaveable { mutableStateOf<DetailDialog?>(null) }
@@ -118,6 +115,7 @@ fun DetailScreen(route: DetailRoute, onBack: () -> Unit, onAppDeleted: (String) 
   DetailContent(
     state = state,
     entry = entry,
+    query = route.query,
     snackbar = snackbar,
     loadImage = viewModel::loadImage,
     onOpenApp = launchIntent?.let { intent -> { context.startActivity(intent) } },
@@ -136,6 +134,7 @@ private fun Context.launchIntentOf(packageName: String): Intent? =
 fun DetailContent(
   state: DetailUiState,
   entry: EntryEntity,
+  query: String = "",
   snackbar: SnackbarHostState,
   loadImage: suspend (String) -> ImageBitmap?,
   onOpenApp: (() -> Unit)?,
@@ -144,6 +143,9 @@ fun DetailContent(
   onIgnore: () -> Unit,
   onDeleteApp: () -> Unit,
 ) {
+  val terms = remember(query) { searchTerms(query) }
+  val marker = MaterialTheme.colorScheme.tertiaryContainer
+  val onMarker = MaterialTheme.colorScheme.onTertiaryContainer
   Scaffold(
     snackbarHost = { SnackbarHost(snackbar) },
     topBar = {
