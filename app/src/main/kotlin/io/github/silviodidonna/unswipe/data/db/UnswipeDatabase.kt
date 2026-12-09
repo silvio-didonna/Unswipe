@@ -10,7 +10,7 @@ import androidx.room.TypeConverters
     EntryEntity::class, MessageEntity::class, AttachmentEntity::class, IgnoredAppEntity::class,
     EntryFts::class, MessageFts::class,
   ],
-  version = 1,
+  version = 3,
   exportSchema = true,
 )
 @TypeConverters(Converters::class)

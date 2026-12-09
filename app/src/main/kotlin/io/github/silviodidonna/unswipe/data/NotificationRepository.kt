@@ -38,21 +38,33 @@ class NotificationRepository @Inject constructor(
   /**
    * Like [insert], but an identical update returns the id of the Entry it repeats, with [Stored.isNew] false.
    * Apps often post the text first and add the image in an identical-looking update.
+   * Messaging apps resend the whole conversation with every update, so the Entry keeps only the [messages] not stored yet for this notification.
    */
   suspend fun store(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Stored? {
     if (ignoredApps.isIgnored(entry.packageName)) return null
-    latestIfIdentical(entry, messages)?.let { return Stored(it.id, isNew = false) }
-    return Stored(entries.insertWithMessages(entry, messages), isNew = true)
+    val last = entries.latestForKey(entry.notificationKey)
+    val history = if (messages.isEmpty()) emptyList() else entries.recentMessagesForKey(entry.notificationKey, HISTORY_LIMIT)
+    val stored = history.mapTo(HashSet()) { it.identity() }
+    val fresh = messages.filter { it.identity() !in stored }
+    // Apps drop old Messages from the front of the list; one missing from inside it was deleted or edited by the sender.
+    val listed = messages.mapTo(HashSet()) { it.identity() }
+    val oldest = messages.minOfOrNull { it.time }
+    val gone = history.filter { it.deletedTime == null && oldest != null && it.time >= oldest && it.identity() !in listed }
+    if (gone.isNotEmpty()) entries.markDeleted(gone.map { it.id }, entry.postTime)
+    if (last != null && fresh.isEmpty() && (gone.isNotEmpty() || last.removalReason == null && last.sameContentAs(entry))) {
+      return Stored(last.id, isNew = false)
+    }
+    // Apps often post a plain notification and at once the same one with its Messages: keep one Entry, with the sender names.
+    if (last != null && fresh.isNotEmpty() && last.removalReason == null && last.sameContentAs(entry) && entries.messagesOf(last.id).isEmpty()) {
+      entries.addMessages(last.id, fresh)
+      return Stored(last.id, isNew = false)
+    }
+    return Stored(entries.insertWithMessages(entry, fresh), isNew = true)
   }
 
   data class Stored(val entryId: Long, val isNew: Boolean)
 
   suspend fun hasAttachments(entryId: Long): Boolean = entries.attachmentsOfEntries(listOf(entryId)).isNotEmpty()
-
-  private suspend fun latestIfIdentical(entry: EntryEntity, messages: List<MessageEntity>): EntryEntity? {
-    val last = entries.latestForKey(entry.notificationKey) ?: return null
-    return last.takeIf { it.removalReason == null && it.sameContentAs(entry) && sameMessages(entries.messagesOf(it.id), messages) }
-  }
 
   suspend fun addAttachment(entryId: Long, fileName: String, messageId: Long? = null) {
     entries.insertAttachment(AttachmentEntity(entryId = entryId, messageId = messageId, fileName = fileName))
@@ -142,8 +154,10 @@ class NotificationRepository @Inject constructor(
 
   companion object {
     const val PAGE_SIZE = 50
-  }
 
-  private fun sameMessages(stored: List<MessageEntity>, new: List<MessageEntity>) =
-    stored.size == new.size && stored.zip(new).all { (a, b) -> a.sameContentAs(b) }
+    /** Android shows at most 7 Messages per notification; this leaves room for several updates in a row. */
+    private const val HISTORY_LIMIT = 100
+  }
 }
+
+private fun MessageEntity.identity() = Triple(sender, time, text)

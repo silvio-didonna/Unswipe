@@ -42,8 +42,86 @@ class NotificationRepositoryTest {
     repo.insert(entry(), listOf(msg("one")))
     assertNull(repo.insert(entry(), listOf(msg("one"))))
     assertNotNull(repo.insert(entry(), listOf(msg("one"), msg("two"))))
-    assertEquals(listOf("one", "one", "two"), dao.messages.map { it.text })
-    assertEquals(setOf(2L), dao.messages.drop(1).map { it.entryId }.toSet())
+    assertEquals(listOf("one", "two"), dao.messages.map { it.text })
+    assertEquals(listOf(1L, 2L), dao.messages.map { it.entryId })
+  }
+
+  // The time comes from the text, so the same line has the same time in every resend.
+  private fun chat(vararg texts: String) = texts.map { t -> MessageEntity(entryId = 0, sender = "Ann", time = 100L + t.first().code, text = t) }
+
+  @Test fun firstNotificationKeepsAllItsMessages() = runTest {
+    repo.insert(entry(text = "c"), chat("a", "b", "c"))
+    assertEquals(listOf("a", "b", "c"), dao.messages.map { it.text })
+  }
+
+  @Test fun resentConversationStoresOnlyTheNewMessages() = runTest {
+    repo.insert(entry(text = "b"), chat("a", "b"))
+    repo.insert(entry(text = "c"), chat("a", "b", "c"))
+    repo.insert(entry(text = "d"), chat("a", "b", "c", "d"))
+    assertEquals(listOf("a", "b", "c", "d"), dao.messages.map { it.text })
+    assertEquals(listOf(1L, 1L, 2L, 3L), dao.messages.map { it.entryId })
+  }
+
+  @Test fun windowThatDroppedOldMessagesStillOverlaps() = runTest {
+    repo.insert(entry(text = "c"), chat("a", "b", "c"))
+    repo.insert(entry(text = "d"), chat("b", "c", "d"))
+    assertEquals(listOf("a", "b", "c", "d"), dao.messages.map { it.text })
+  }
+
+  @Test fun changedTextWithNoNewMessageStillStoresTheEntry() = runTest {
+    repo.insert(entry(text = "b"), chat("a", "b"))
+    assertNotNull(repo.insert(entry(text = "b (edited)"), chat("a", "b")))
+    assertEquals(2, dao.messages.size)
+  }
+
+  @Test fun messageMissingFromTheUpdateIsMarkedDeletedWithoutANewEntry() = runTest {
+    repo.insert(entry(text = "a"), chat("a"))
+    repo.insert(entry(text = "b"), chat("a", "b"))
+    repo.insert(entry(text = "c"), chat("a", "b", "c"))
+    repo.insert(entry(text = "d"), chat("a", "b", "c", "d"))
+    assertNull(repo.insert(entry(text = "c"), chat("a", "c")))
+    assertEquals(4, dao.entries.value.size)
+    assertEquals(listOf(null, 1_000L, null, 1_000L), dao.messages.map { it.deletedTime })
+    assertEquals(listOf(null, 1_000L, null, 1_000L), dao.entries.value.map { it.messageDeletedTime })
+  }
+
+  @Test fun messagesJoinTheIdenticalPlainEntryInsteadOfDuplicatingIt() = runTest {
+    repo.insert(entry(text = "a"))
+    assertNull(repo.insert(entry(text = "a"), chat("a")))
+    assertEquals(1, dao.entries.value.size)
+    assertEquals(listOf("a"), dao.messages.map { it.text })
+    assertEquals(listOf(1L), dao.messages.map { it.entryId })
+  }
+
+  @Test fun messagesDoNotJoinAnEntryWithOtherText() = runTest {
+    repo.insert(entry(text = "x"))
+    assertNotNull(repo.insert(entry(text = "a"), chat("a")))
+    assertEquals(2, dao.entries.value.size)
+  }
+
+  @Test fun oldMessagesDroppedFromTheFrontAreNotDeleted() = runTest {
+    repo.insert(entry(text = "c"), chat("a", "b", "c"))
+    repo.insert(entry(text = "d"), chat("b", "c", "d"))
+    assertEquals(listOf(null, null, null, null), dao.messages.map { it.deletedTime })
+  }
+
+  @Test fun resetConversationStoresEverything() = runTest {
+    repo.insert(entry(text = "b"), chat("a", "b"))
+    val fresh = listOf(MessageEntity(entryId = 0, sender = "Ann", time = 900, text = "x"), MessageEntity(entryId = 0, sender = "Ann", time = 901, text = "y"))
+    repo.insert(entry(text = "y"), fresh)
+    assertEquals(listOf("a", "b", "x", "y"), dao.messages.map { it.text })
+  }
+
+  @Test fun sameTextAtAnotherTimeIsANewMessage() = runTest {
+    repo.insert(entry(text = "ok"), chat("ok"))
+    repo.insert(entry(text = "ok2"), listOf(MessageEntity(entryId = 0, sender = "Ann", time = 500, text = "ok")))
+    assertEquals(2, dao.messages.size)
+  }
+
+  @Test fun otherNotificationKeyDoesNotShareHistory() = runTest {
+    repo.insert(entry(key = "a", text = "b"), chat("a", "b"))
+    repo.insert(entry(key = "b", text = "b"), chat("a", "b"))
+    assertEquals(4, dao.messages.size)
   }
 
   @Test fun ignoredAppIsNotStored() = runTest {

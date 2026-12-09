@@ -86,6 +86,9 @@ import io.github.silviodidonna.unswipe.ui.common.EmptyState
 import io.github.silviodidonna.unswipe.ui.common.ExportDialog
 import io.github.silviodidonna.unswipe.ui.common.IgnoreAppDialog
 import io.github.silviodidonna.unswipe.ui.common.MessageEffect
+import io.github.silviodidonna.unswipe.ui.common.highlightRanges
+import io.github.silviodidonna.unswipe.ui.common.highlighted
+import io.github.silviodidonna.unswipe.ui.common.searchTerms
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.common.rememberExportLauncher
 import io.github.silviodidonna.unswipe.ui.nav.TimelineRoute
@@ -97,7 +100,7 @@ import java.util.Date
 @Composable
 fun TimelineScreen(
   route: TimelineRoute,
-  onOpenEntry: (Long) -> Unit,
+  onOpenEntry: (Long, String) -> Unit,
   onOpenApps: () -> Unit,
   onOpenSettings: () -> Unit,
   onBack: (() -> Unit)?,
@@ -179,7 +182,7 @@ fun TimelineContent(
   onSwipedOnlyChange: (Boolean) -> Unit,
   onAppToggled: (String) -> Unit,
   onAppFilterCleared: () -> Unit,
-  onOpenEntry: (Long) -> Unit,
+  onOpenEntry: (Long, String) -> Unit,
   onOpenApps: () -> Unit,
   onOpenSettings: () -> Unit,
   onBack: (() -> Unit)?,
@@ -310,7 +313,7 @@ private fun EntryList(
   onAppToggled: (String) -> Unit,
   onAppFilterCleared: () -> Unit,
   appPicker: Boolean,
-  onOpenEntry: (Long) -> Unit,
+  onOpenEntry: (Long, String) -> Unit,
   hint: KeepAliveHint,
   onOpenHint: () -> Unit,
   onDismissHint: () -> Unit,
@@ -356,7 +359,7 @@ private fun EntryList(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
           )
-          is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), onOpenEntry)
+          is TimelineItem.Row -> EntryRow(item.entry, timeFormat.format(Date(item.entry.postTime)), state.query, onOpenEntry)
           null -> Unit // placeholders are disabled, so items inside the list are never null
         }
       }
@@ -365,15 +368,23 @@ private fun EntryList(
 }
 
 @Composable
-private fun EntryRow(entry: EntryEntity, time: String, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+private fun EntryRow(entry: EntryEntity, time: String, query: String, onOpen: (Long, String) -> Unit, modifier: Modifier = Modifier) {
+  val terms = remember(query) { searchTerms(query) }
+  val marker = MaterialTheme.colorScheme.tertiaryContainer
+  val onMarker = MaterialTheme.colorScheme.onTertiaryContainer
+  // While searching, show the text that holds the word (the Entry may match through its long text).
+  val body = listOfNotNull(entry.text, entry.bigText).let { texts -> texts.firstOrNull { highlightRanges(it, terms).isNotEmpty() } ?: texts.firstOrNull() }
   ListItem(
-    modifier = modifier.padding(horizontal = 16.dp, vertical = 1.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(entry.id) },
+    modifier = modifier.padding(horizontal = 16.dp, vertical = 1.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(entry.id, query) },
     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     leadingContent = { AppIcon(entry.packageName, entry.appLabel) },
-    overlineContent = { Text("${entry.appLabel} · $time", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    headlineContent = { Text(entry.title ?: entry.text.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    supportingContent = (entry.text ?: entry.bigText)?.takeIf { entry.title != null }?.let { body ->
-      { Text(body, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    overlineContent = {
+      val deleted = if (entry.messageDeletedTime != null) " · " + stringResource(R.string.deleted_by_sender) else ""
+      Text("${entry.appLabel} · $time$deleted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+    },
+    headlineContent = { Text(highlighted(entry.title ?: entry.text.orEmpty(), terms, marker, onMarker), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    supportingContent = body?.takeIf { entry.title != null }?.let { text ->
+      { Text(highlighted(text, terms, marker, onMarker), maxLines = 2, overflow = TextOverflow.Ellipsis) }
     },
   )
 }

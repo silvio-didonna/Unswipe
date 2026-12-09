@@ -29,6 +29,8 @@ data class EntryEntity(
   val actionLabels: List<String> = emptyList(),
   val removalTime: Long? = null,
   val removalReason: RemovalReason? = null,
+  /** When the sender took one of this Entry's Messages out of the conversation (deleted or edited it); null if none. */
+  val messageDeletedTime: Long? = null,
 ) {
   /** Content that decides whether an update is a new Entry; ignores id and removal. */
   fun sameContentAs(other: EntryEntity) =
@@ -48,10 +50,9 @@ data class MessageEntity(
   val sender: String?,
   val time: Long,
   val text: String,
-) {
-  /** Content that decides whether an update is a new Entry; ignores ids. */
-  fun sameContentAs(other: MessageEntity) = sender == other.sender && time == other.time && text == other.text
-}
+  /** Set when a later update of the notification no longer lists this Message: the sender deleted or edited it. */
+  val deletedTime: Long? = null,
+)
 
 /** Reference to an encrypted image file (ADR 0004); the file itself lives outside the database. */
 @Entity(

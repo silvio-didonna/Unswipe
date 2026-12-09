@@ -52,6 +52,7 @@
     <string name="detail_posted">Posted %1$s</string>
     <string name="detail_messages">Messages</string>
     <string name="detail_unknown_sender">Unknown sender</string>
+    <string name="deleted_by_sender">Deleted or edited by the sender</string>
     <string name="detail_actions">Buttons</string>
     <string name="detail_attachments">Images</string>
     <string name="detail_not_removed">Not removed when it was saved</string>

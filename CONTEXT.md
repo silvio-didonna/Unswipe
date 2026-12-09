@@ -19,12 +19,16 @@ _Avoid_: sender app, package
 **Entry**:
 One stored version of a **Notification**'s content, taken when that content
 changed. Identical updates and progress-only updates do not create an **Entry**
-(an identical update may still add an **Attachment** to the existing one).
+(an identical update may still add an **Attachment** or **Messages** to the existing one).
 _Avoid_: record, log item, history item
 
 **Message**:
 One line of a conversation inside an **Entry**, with its sender and time, for
-chat apps that group several messages in one **Notification**.
+chat apps that group several messages in one **Notification**. Chat apps resend
+the whole conversation with every update, so an **Entry** keeps only the
+**Messages** not yet stored for that **Notification**. A **Message** that
+later disappears from the middle of the conversation is marked as deleted or
+edited by the sender.
 _Avoid_: line, chat item
 
 **Attachment**:

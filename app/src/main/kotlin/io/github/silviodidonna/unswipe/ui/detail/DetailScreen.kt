@@ -63,6 +63,8 @@ import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
 import io.github.silviodidonna.unswipe.ui.common.IgnoreAppDialog
 import io.github.silviodidonna.unswipe.ui.common.MessageEffect
+import io.github.silviodidonna.unswipe.ui.common.highlighted
+import io.github.silviodidonna.unswipe.ui.common.searchTerms
 import io.github.silviodidonna.unswipe.ui.nav.DetailRoute
 
 private enum class DetailDialog { DeleteEntry, DeleteApp, Ignore }
@@ -114,6 +116,7 @@ fun DetailScreen(route: DetailRoute, onBack: () -> Unit, onAppDeleted: (String) 
   DetailContent(
     state = state,
     entry = entry,
+    query = route.query,
     snackbar = snackbar,
     loadImage = viewModel::loadImage,
     onOpenApp = launchIntent?.let { intent -> { context.startActivity(intent) } },
@@ -139,7 +142,11 @@ fun DetailContent(
   onDelete: () -> Unit,
   onIgnore: () -> Unit,
   onDeleteApp: () -> Unit,
+  query: String = "",
 ) {
+  val terms = remember(query) { searchTerms(query) }
+  val marker = MaterialTheme.colorScheme.tertiaryContainer
+  val onMarker = MaterialTheme.colorScheme.onTertiaryContainer
   Scaffold(
     snackbarHost = { SnackbarHost(snackbar) },
     topBar = {
@@ -177,15 +184,16 @@ fun DetailContent(
         }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
           Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            entry.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
-            (entry.bigText ?: entry.text)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            entry.title?.let { Text(highlighted(it, terms, marker, onMarker), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
+            (entry.bigText ?: entry.text)?.let { Text(highlighted(it, terms, marker, onMarker), style = MaterialTheme.typography.bodyLarge) }
           }
         }
         if (state.messages.isNotEmpty()) {
           Section(R.string.detail_messages) {
             state.messages.forEach { m ->
               Text("${m.sender ?: stringResource(R.string.detail_unknown_sender)} · ${time(m.time)}", style = MaterialTheme.typography.labelMedium)
-              Text(m.text)
+              Text(highlighted(m.text, terms, marker, onMarker))
+              m.deletedTime?.let { Text(stringResource(R.string.deleted_by_sender) + " · " + time(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
             }
           }
         }

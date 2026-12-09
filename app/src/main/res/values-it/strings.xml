@@ -53,6 +53,7 @@
     <string name="detail_posted">Ricevuta %1$s</string>
     <string name="detail_messages">Messaggi</string>
     <string name="detail_unknown_sender">Mittente sconosciuto</string>
+    <string name="deleted_by_sender">Eliminato o modificato dal mittente</string>
     <string name="detail_actions">Pulsanti</string>
     <string name="detail_attachments">Immagini</string>
     <string name="detail_not_removed">Non ancora rimossa al momento del salvataggio</string>

@@ -72,7 +72,7 @@ class ScreenshotTest {
   }
 
   private fun timeline(dark: Boolean) = shot("timeline${if (dark) "_dark" else ""}", dark) {
-    TimelineContent(timeline, pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(timeline, pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, { _, _ -> }, {}, {}, null, {}, {}, {})
   }
 
   @Test fun timelineLight() = timeline(false)
@@ -80,7 +80,7 @@ class ScreenshotTest {
   @Test fun timelineDark() = timeline(true)
 
   @Test fun timelineEmpty() = shot("timeline_empty") {
-    TimelineContent(TimelineUiState(), pagingItems(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {})
+    TimelineContent(TimelineUiState(), pagingItems(), SnackbarHostState(), {}, {}, {}, {}, { _, _ -> }, {}, {}, null, {}, {}, {})
   }
 
   @Test fun apps() = shot("apps") { AppsContent(apps, SnackbarHostState(), {}, {}, {}) }
@@ -135,7 +135,7 @@ class ScreenshotTest {
   @Test fun timelineWithAppFilterChips() = shot("timeline_app_filter") {
     TimelineContent(
       TimelineUiState(apps = apps, packages = setOf("com.example.chat", "com.example.mail")),
-      pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {},
+      pagingItems(timelineItems), SnackbarHostState(), {}, {}, {}, {}, { _, _ -> }, {}, {}, null, {}, {}, {},
     )
   }
 
