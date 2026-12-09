@@ -1,6 +1,6 @@
 # Unswipe privacy policy
 
-Last updated: Unreleased (version 0.1.0). Applies to the Unswipe app
+Last updated: 2026-12-09 (version 1.0.0). Applies to the Unswipe app
 (`io.github.silviodidonna.unswipe`), distributed on GitHub Releases (F-Droid and Google Play
 may follow later).
 

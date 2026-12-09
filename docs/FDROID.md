@@ -50,7 +50,7 @@ Binaries: https://github.com/silvio-didonna/Unswipe/releases/download/v%v/unswip
 # TODO(owner): use the real asset name from the GitHub release.
 
 # TODO(owner): SHA-256 of the release signing certificate, lower case, no colons.
-# Get it with: apksigner verify --print-certs unswipe-0.1.0.apk
+# Get it with: apksigner verify --print-certs unswipe-1.0.0.apk
 # (the "Signer #1 certificate SHA-256 digest" line), or
 # keytool -list -v -keystore <keystore> | grep SHA256
 AllowedAPKSigningKeys: <signing-key-sha256-placeholder>
@@ -58,16 +58,16 @@ AllowedAPKSigningKeys: <signing-key-sha256-placeholder>
 AutoName: Unswipe
 
 Builds:
-  - versionName: 0.1.0
+  - versionName: 1.0.0
     versionCode: 1
-    commit: v0.1.0   # placeholder: the tag created by the release
+    commit: v1.0.0   # placeholder: the tag created by the release
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.1.0
+CurrentVersion: 1.0.0
 CurrentVersionCode: 1
 ```
 
@@ -88,7 +88,7 @@ Notes on the fields:
 
 ## What you must do
 
-1. Publish the first release on GitHub: tag `v0.1.0`, signed APK attached
+1. Publish the first release on GitHub: tag `v1.0.0`, signed APK attached
    ([RELEASING.md](RELEASING.md)).
 2. Compute the signing certificate fingerprint and replace the placeholder.
 3. Fork fdroiddata, add the file above, run `fdroid lint`,

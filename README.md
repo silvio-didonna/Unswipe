@@ -7,7 +7,7 @@ phone, encrypted, with no analytics and no account. Nothing is exported unless y
 Notification history for Android. Recover swiped-away notifications, search
 them and export them. Open source and offline.
 
-> Status: first release (0.1.0) in preparation; signed APKs will be published on GitHub Releases.
+> Status: version 1.0.0, signed APKs on GitHub Releases.
 
 ## Planned features
 - Local history of every notification the phone receives.

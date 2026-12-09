@@ -8,7 +8,7 @@ The key is never committed and never created by CI or by an agent.
 ## Version
 
 One place: `unswipe.versionName` in `gradle.properties`. `versionCode` is derived
-as `major*10000 + minor*100 + patch` (0.1.0 is 100). Bump it, then tag `vX.Y.Z`.
+as `major*10000 + minor*100 + patch` (1.0.0 is 10000). Bump it, then tag `vX.Y.Z`.
 
 ## Create the keystore (once, on your machine)
 

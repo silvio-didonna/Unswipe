@@ -4,9 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [1.0.0] - 2026-12-09
 
-First release (versionCode 100), distributed as a signed APK on GitHub Releases only; F-Droid and Google Play are deferred. No release date is set yet.
+First release (versionCode 10000), distributed as a signed APK on GitHub Releases only; F-Droid and Google Play are deferred.
 
 ### Added
 
