@@ -54,6 +54,11 @@ class NotificationRepository @Inject constructor(
     if (last != null && fresh.isEmpty() && (gone.isNotEmpty() || last.removalReason == null && last.sameContentAs(entry))) {
       return Stored(last.id, isNew = false)
     }
+    // Apps often post a plain notification and at once the same one with its Messages: keep one Entry, with the sender names.
+    if (last != null && fresh.isNotEmpty() && last.removalReason == null && last.sameContentAs(entry) && entries.messagesOf(last.id).isEmpty()) {
+      entries.addMessages(last.id, fresh)
+      return Stored(last.id, isNew = false)
+    }
     return Stored(entries.insertWithMessages(entry, fresh), isNew = true)
   }
 

@@ -85,6 +85,20 @@ class NotificationRepositoryTest {
     assertEquals(listOf(null, 1_000L, null, 1_000L), dao.entries.value.map { it.messageDeletedTime })
   }
 
+  @Test fun messagesJoinTheIdenticalPlainEntryInsteadOfDuplicatingIt() = runTest {
+    repo.insert(entry(text = "a"))
+    assertNull(repo.insert(entry(text = "a"), chat("a")))
+    assertEquals(1, dao.entries.value.size)
+    assertEquals(listOf("a"), dao.messages.map { it.text })
+    assertEquals(listOf(1L), dao.messages.map { it.entryId })
+  }
+
+  @Test fun messagesDoNotJoinAnEntryWithOtherText() = runTest {
+    repo.insert(entry(text = "x"))
+    assertNotNull(repo.insert(entry(text = "a"), chat("a")))
+    assertEquals(2, dao.entries.value.size)
+  }
+
   @Test fun oldMessagesDroppedFromTheFrontAreNotDeleted() = runTest {
     repo.insert(entry(text = "c"), chat("a", "b", "c"))
     repo.insert(entry(text = "d"), chat("b", "c", "d"))

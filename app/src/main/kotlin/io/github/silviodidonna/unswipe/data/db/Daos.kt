@@ -22,6 +22,10 @@ abstract class EntryDao {
 
   @Insert protected abstract suspend fun insertMessages(messages: List<MessageEntity>)
 
+  /** Adds Messages to an Entry that was stored without them. */
+  @Transaction
+  open suspend fun addMessages(entryId: Long, messages: List<MessageEntity>) = insertMessages(messages.map { it.copy(entryId = entryId) })
+
   @Insert abstract suspend fun insertAttachment(attachment: AttachmentEntity): Long
 
   @Transaction
