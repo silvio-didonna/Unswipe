@@ -53,8 +53,6 @@ data class MessageEntity(
   /** Set when a later update of the notification no longer lists this Message: the sender deleted or edited it. */
   val deletedTime: Long? = null,
 ) {
-  /** Content that decides whether an update is a new Entry; ignores ids. */
-  fun sameContentAs(other: MessageEntity) = sender == other.sender && time == other.time && text == other.text
 }
 
 /** Reference to an encrypted image file (ADR 0004); the file itself lives outside the database. */
