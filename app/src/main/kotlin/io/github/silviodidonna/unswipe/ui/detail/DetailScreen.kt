@@ -80,6 +80,7 @@ fun DetailScreen(route: DetailRoute, onBack: () -> Unit, onAppDeleted: (String) 
   val context = LocalContext.current
   val terms = remember(route.query) { searchTerms(route.query) }
   val marker = MaterialTheme.colorScheme.tertiaryContainer
+  val onMarker = MaterialTheme.colorScheme.onTertiaryContainer
   // Resolvable through the <queries> launcher intent; null when the app is gone or has no launcher.
   val launchIntent = remember(entry.packageName) { context.launchIntentOf(entry.packageName) }
   var dialog by rememberSaveable { mutableStateOf<DetailDialog?>(null) }
@@ -180,15 +181,15 @@ fun DetailContent(
         }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
           Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            entry.title?.let { Text(highlighted(it, terms, marker), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
-            (entry.bigText ?: entry.text)?.let { Text(highlighted(it, terms, marker), style = MaterialTheme.typography.bodyLarge) }
+            entry.title?.let { Text(highlighted(it, terms, marker, onMarker), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }) }
+            (entry.bigText ?: entry.text)?.let { Text(highlighted(it, terms, marker, onMarker), style = MaterialTheme.typography.bodyLarge) }
           }
         }
         if (state.messages.isNotEmpty()) {
           Section(R.string.detail_messages) {
             state.messages.forEach { m ->
               Text("${m.sender ?: stringResource(R.string.detail_unknown_sender)} · ${time(m.time)}", style = MaterialTheme.typography.labelMedium)
-              Text(highlighted(m.text, terms, marker))
+              Text(highlighted(m.text, terms, marker, onMarker))
             }
           }
         }

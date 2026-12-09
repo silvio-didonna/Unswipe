@@ -73,6 +73,12 @@ class NotificationRepositoryTest {
     assertEquals(2, dao.messages.size)
   }
 
+  @Test fun updateInsideStoredHistoryStoresNothingNew() = runTest {
+    repo.insert(entry(text = "d"), chat("a", "b", "c", "d"))
+    repo.insert(entry(text = "d"), chat("b", "c"))
+    assertEquals(4, dao.messages.size)
+  }
+
   @Test fun resetConversationStoresEverything() = runTest {
     repo.insert(entry(text = "b"), chat("a", "b"))
     val fresh = listOf(MessageEntity(entryId = 0, sender = "Ann", time = 900, text = "x"), MessageEntity(entryId = 0, sender = "Ann", time = 901, text = "y"))

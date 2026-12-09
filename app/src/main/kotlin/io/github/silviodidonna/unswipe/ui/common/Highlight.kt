@@ -20,7 +20,7 @@ fun highlightRanges(text: String, terms: List<String>): List<IntRange> {
   return regex.findAll(text).map { it.range }.toList()
 }
 
-fun highlighted(text: String, terms: List<String>, background: Color): AnnotatedString = buildAnnotatedString {
+fun highlighted(text: String, terms: List<String>, background: Color, foreground: Color): AnnotatedString = buildAnnotatedString {
   append(text)
-  highlightRanges(text, terms).forEach { addStyle(SpanStyle(background = background, fontWeight = FontWeight.Bold), it.first, it.last + 1) }
+  highlightRanges(text, terms).forEach { addStyle(SpanStyle(background = background, color = foreground, fontWeight = FontWeight.Bold), it.first, it.last + 1) }
 }

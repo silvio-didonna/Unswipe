@@ -371,6 +371,7 @@ private fun EntryList(
 private fun EntryRow(entry: EntryEntity, time: String, query: String, onOpen: (Long, String) -> Unit, modifier: Modifier = Modifier) {
   val terms = remember(query) { searchTerms(query) }
   val marker = MaterialTheme.colorScheme.tertiaryContainer
+  val onMarker = MaterialTheme.colorScheme.onTertiaryContainer
   // While searching, show the text that holds the word (the Entry may match through its long text).
   val body = listOfNotNull(entry.text, entry.bigText).let { texts -> texts.firstOrNull { highlightRanges(it, terms).isNotEmpty() } ?: texts.firstOrNull() }
   ListItem(
@@ -378,9 +379,9 @@ private fun EntryRow(entry: EntryEntity, time: String, query: String, onOpen: (L
     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     leadingContent = { AppIcon(entry.packageName, entry.appLabel) },
     overlineContent = { Text("${entry.appLabel} · $time", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    headlineContent = { Text(highlighted(entry.title ?: entry.text.orEmpty(), terms, marker), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    headlineContent = { Text(highlighted(entry.title ?: entry.text.orEmpty(), terms, marker, onMarker), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     supportingContent = body?.takeIf { entry.title != null }?.let { text ->
-      { Text(highlighted(text, terms, marker), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+      { Text(highlighted(text, terms, marker, onMarker), maxLines = 2, overflow = TextOverflow.Ellipsis) }
     },
   )
 }
