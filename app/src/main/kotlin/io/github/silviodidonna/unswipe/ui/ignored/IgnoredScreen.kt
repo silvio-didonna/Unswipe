@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.silviodidonna.unswipe.R
@@ -49,7 +50,7 @@ fun IgnoredContent(apps: List<IgnoredAppInfo>?, onUnignore: (String) -> Unit, on
         items(apps, key = { it.packageName }) { app ->
           ListItem(
             leadingContent = { AppIcon(app.packageName, app.appLabel ?: app.packageName) },
-            headlineContent = { Text(app.appLabel ?: app.packageName) },
+            headlineContent = { Text(app.appLabel ?: app.packageName, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             supportingContent = { Text(pluralStringResource(R.plurals.entry_count, app.count, app.count)) },
             trailingContent = {
               TextButton(onClick = { onUnignore(app.packageName) }) { Text(stringResource(R.string.unignore)) }

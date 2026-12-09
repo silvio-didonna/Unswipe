@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
@@ -166,7 +169,7 @@ fun SettingsContent(
   ) {
     Column(Modifier.widthIn(max = MaxContentWidth).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
       SectionCard(stringResource(R.string.settings_retention)) {
-        ChoiceDropdown(RetentionPeriod.entries, state.retention, onRetention, stringResource(R.string.settings_retention)) {
+        ChoiceDropdown(RetentionPeriod.entries, state.retention, onRetention, title = stringResource(R.string.settings_retention), showTitle = false) {
           stringResource(it.label())
         }
       }
@@ -205,7 +208,7 @@ fun SettingsContent(
       SectionCard(stringResource(R.string.settings_lock)) {
         SwitchRow(R.string.settings_lock_enable, state.lockEnabled, onLock)
         if (state.lockEnabled) {
-          ChoiceDropdown(CaptureSettings.LOCK_GRACE_MINUTES, state.lockGraceMinutes, onGrace, null) {
+          ChoiceDropdown(CaptureSettings.LOCK_GRACE_MINUTES, state.lockGraceMinutes, onGrace, title = stringResource(R.string.settings_lock), showTitle = false) {
             if (it == 0) stringResource(R.string.settings_grace_immediately) else stringResource(R.string.settings_grace_minutes, it)
           }
         }
@@ -217,7 +220,7 @@ fun SettingsContent(
           headlineContent = { Text(stringResource(R.string.settings_keepalive_open)) },
           trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
         )
-        ChoiceDropdown(CaptureSettings.STALE_HOURS, state.staleHours, onStaleHours, stringResource(R.string.settings_stale_title)) {
+        ChoiceDropdown(CaptureSettings.STALE_HOURS, state.staleHours, onStaleHours, title = stringResource(R.string.settings_stale_title)) {
           pluralStringResource(R.plurals.settings_stale_hours, it, it)
         }
       }
@@ -234,6 +237,7 @@ fun SettingsContent(
           modifier = Modifier.clickable(onClick = onExport),
           colors = transparentListItemColors(),
           headlineContent = { Text(stringResource(R.string.export_all)) },
+          leadingContent = { Icon(Icons.Filled.Share, contentDescription = null) },
         )
       }
       SectionCard(stringResource(R.string.settings_privacy)) {
@@ -244,6 +248,7 @@ fun SettingsContent(
           modifier = Modifier.clickable(onClick = onPrivacyPolicy),
           colors = transparentListItemColors(),
           headlineContent = { Text(stringResource(R.string.privacy_policy_open)) },
+          leadingContent = { Icon(Icons.Filled.Info, contentDescription = null) },
         )
       }
       SectionCard(stringResource(R.string.settings_danger)) {
@@ -274,23 +279,24 @@ private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit,
   )
 }
 
-/** A row showing the current choice (and [title], if any) that opens a menu with all [options]. */
+/** A row showing the current choice (and [title] above it, unless [showTitle] is false) that opens a menu with all [options]. [title] is also the click label for screen readers. */
 @Composable
 private fun <T> ChoiceDropdown(
   options: List<T>,
   selected: T,
   onSelect: (T) -> Unit,
-  title: String?,
+  title: String,
   modifier: Modifier = Modifier,
+  showTitle: Boolean = true,
   label: @Composable (T) -> String,
 ) {
   var open by remember { mutableStateOf(false) }
   Box(modifier) {
     ListItem(
-      modifier = Modifier.clickable(role = Role.DropdownList, onClickLabel = title ?: label(selected)) { open = true },
+      modifier = Modifier.clickable(role = Role.DropdownList, onClickLabel = title) { open = true },
       colors = transparentListItemColors(),
       headlineContent = { Text(label(selected)) },
-      overlineContent = title?.let { { Text(it) } },
+      overlineContent = if (showTitle) ({ Text(title) }) else null,
       trailingContent = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
     )
     DropdownMenu(expanded = open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
@@ -309,6 +315,7 @@ private fun <T> ChoiceSegments(options: List<T>, selected: T, onSelect: (T) -> U
       SegmentedButton(
         selected = option == selected,
         onClick = { onSelect(option) },
+        modifier = Modifier.heightIn(min = 48.dp),
         shape = SegmentedButtonDefaults.itemShape(index, options.size),
         icon = {},
       ) { Text(label(option), maxLines = 1) }

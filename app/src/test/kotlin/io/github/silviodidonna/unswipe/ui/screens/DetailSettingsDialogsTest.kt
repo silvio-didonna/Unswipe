@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -164,9 +165,21 @@ class DetailSettingsDialogsTest {
     var chosen: ExportFormat? = null
     rule.setContent { TestTheme { ExportDialog(visible = true, onDismiss = {}, onChoose = { chosen = it }) } }
     rule.onNodeWithText(str(R.string.export_warning)).assertExists()
+    val confirm = hasText(str(R.string.export_title)) and hasClickAction()
+    rule.onNode(confirm).performClick()
+    assertEquals(ExportFormat.Json, chosen)
     rule.onNodeWithText(str(R.string.export_csv)).performClick()
+    rule.onNode(confirm).performClick()
     assertEquals(ExportFormat.Csv, chosen)
-    rule.onNodeWithText(str(R.string.export_json)).performClick()
+  }
+
+  @Test fun exportDialogFormatsAreRadiosWithJsonDefaultAndReselectable() {
+    var chosen: ExportFormat? = null
+    rule.setContent { TestTheme { ExportDialog(visible = true, onDismiss = {}, onChoose = { chosen = it }) } }
+    rule.onNodeWithText(str(R.string.export_json)).assertIsSelected()
+    rule.onNodeWithText(str(R.string.export_csv)).assertIsNotSelected().performClick().assertIsSelected()
+    rule.onNodeWithText(str(R.string.export_json)).assertIsNotSelected().performClick().assertIsSelected()
+    rule.onNode(hasText(str(R.string.export_title)) and hasClickAction()).performClick()
     assertEquals(ExportFormat.Json, chosen)
   }
 

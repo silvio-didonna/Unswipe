@@ -4,7 +4,18 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,20 +56,29 @@ fun rememberExportLauncher(onExport: (ExportFormat, () -> Unit, () -> OutputStre
   }
 }
 
-/** Warning shown before the file picker. Shown while [visible]; [onChoose] gets the chosen format. */
+/** Warning and format choice shown before the file picker. Shown while [visible]; [onChoose] gets the chosen format. */
 @Composable
 fun ExportDialog(visible: Boolean, onDismiss: () -> Unit, onChoose: (ExportFormat) -> Unit) {
   if (!visible || LocalAppLocked.current) return
+  var format by rememberSaveable { mutableStateOf(ExportFormat.Json) }
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.export_title)) },
-    text = { Text(stringResource(R.string.export_warning)) },
-    confirmButton = {
-      Row {
-        TextButton(onClick = { onChoose(ExportFormat.Csv) }) { Text(stringResource(R.string.export_csv)) }
-        TextButton(onClick = { onChoose(ExportFormat.Json) }) { Text(stringResource(R.string.export_json)) }
+    text = {
+      Column(Modifier.selectableGroup()) {
+        Text(stringResource(R.string.export_warning), modifier = Modifier.padding(bottom = 8.dp))
+        for ((option, label) in listOf(ExportFormat.Csv to R.string.export_csv, ExportFormat.Json to R.string.export_json)) {
+          Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = format == option, role = Role.RadioButton, onClick = { format = option }),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            RadioButton(selected = format == option, onClick = null)
+            Text(stringResource(label), modifier = Modifier.padding(start = 12.dp))
+          }
+        }
       }
     },
+    confirmButton = { TextButton(onClick = { onChoose(format) }) { Text(stringResource(R.string.export_title)) } },
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
   )
 }

@@ -17,17 +17,16 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.silviodidonna.unswipe.ui.common.AppIcon
 import io.github.silviodidonna.unswipe.ui.common.LargeBar
@@ -246,31 +245,37 @@ private fun AppMenu(single: Boolean, onExport: () -> Unit, onIgnore: () -> Unit,
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
   val text: TextFieldState = rememberTextFieldState(query)
   val latest by rememberUpdatedState(onQueryChange)
   LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect { latest(it) } }
-  TextField(
-    state = text,
-    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-    placeholder = { Text(stringResource(R.string.search)) },
-    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-    trailingIcon = {
-      if (text.text.isNotEmpty()) {
-        IconButton(onClick = { text.clearText() }) {
-          Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_search))
-        }
-      }
+  val focus = LocalFocusManager.current
+  // Material search bar kept collapsed: the results are the timeline below, not a separate search view.
+  SearchBar(
+    inputField = {
+      SearchBarDefaults.InputField(
+        state = text,
+        onSearch = { focus.clearFocus() },
+        expanded = false,
+        onExpandedChange = {},
+        placeholder = { Text(stringResource(R.string.search)) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = {
+          if (text.text.isNotEmpty()) {
+            IconButton(onClick = { text.clearText() }) {
+              Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_search))
+            }
+          }
+        },
+      )
     },
-    lineLimits = TextFieldLineLimits.SingleLine,
-    shape = CircleShape,
-    colors = TextFieldDefaults.colors(
-      focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-      unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-      focusedIndicatorColor = Color.Transparent,
-      unfocusedIndicatorColor = Color.Transparent,
-    ),
+    expanded = false,
+    onExpandedChange = {},
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    windowInsets = WindowInsets(0),
+    content = {},
   )
 }
 
@@ -380,7 +385,7 @@ private fun EntryRow(entry: EntryEntity, time: String, query: String, onOpen: (L
     leadingContent = { AppIcon(entry.packageName, entry.appLabel) },
     overlineContent = {
       val deleted = if (entry.messageDeletedTime != null) " · " + stringResource(R.string.deleted_by_sender) else ""
-      Text("${entry.appLabel} · $time$deleted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text("${entry.appLabel} · $time$deleted", maxLines = 2, overflow = TextOverflow.Ellipsis)
     },
     headlineContent = { Text(highlighted(entry.title ?: entry.text.orEmpty(), terms, marker, onMarker), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     supportingContent = body?.takeIf { entry.title != null }?.let { text ->
