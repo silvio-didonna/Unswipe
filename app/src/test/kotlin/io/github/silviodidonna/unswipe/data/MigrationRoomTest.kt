@@ -9,6 +9,7 @@ import io.github.silviodidonna.unswipe.data.db.FtsQuery
 import io.github.silviodidonna.unswipe.data.db.MIGRATION_1_2
 import io.github.silviodidonna.unswipe.data.db.MessageEntity
 import io.github.silviodidonna.unswipe.data.db.UnswipeDatabase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,4 +59,14 @@ class MigrationRoomTest {
     MIGRATION_1_2.migrate(db.openHelper.writableDatabase)
     assertEquals(listOf("ok", "ok"), texts("k"))
   }
+
+  @Test fun sendersDeletionMarkersAreStored() = runBlocking {
+    dao.insertWithMessages(entry("k", text = "a"), listOf(msg("one", 1), msg("two", 2)))
+    val ids = dao.messagesOf(1).map { it.id }
+    dao.markDeleted(listOf(ids[1]), 77)
+    assertEquals(listOf(null, 77L), dao.messagesOf(1).map { it.deletedTime })
+    assertEquals(77L, dao.observeEntryOnce(1)?.messageDeletedTime)
+  }
+
+  private suspend fun EntryDao.observeEntryOnce(id: Long) = observeEntry(id).first()
 }

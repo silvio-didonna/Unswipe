@@ -37,6 +37,19 @@ abstract class EntryDao {
   @Query("SELECT * FROM message WHERE entryId = :entryId ORDER BY id")
   abstract suspend fun messagesOf(entryId: Long): List<MessageEntity>
 
+  @Query("UPDATE message SET deletedTime = :time WHERE id IN (:ids)")
+  protected abstract suspend fun markMessagesDeleted(ids: List<Long>, time: Long)
+
+  @Query("UPDATE entry SET messageDeletedTime = :time WHERE id IN (SELECT entryId FROM message WHERE id IN (:ids))")
+  protected abstract suspend fun markEntriesWithDeletedMessages(ids: List<Long>, time: Long)
+
+  /** Flags [ids] as taken out of the conversation by the sender, and the Entries that hold them. */
+  @Transaction
+  open suspend fun markDeleted(ids: List<Long>, time: Long) {
+    markMessagesDeleted(ids, time)
+    markEntriesWithDeletedMessages(ids, time)
+  }
+
   /** The newest [limit] Messages stored for a notification [key], across all its Entries, oldest first. */
   @Query(
     """

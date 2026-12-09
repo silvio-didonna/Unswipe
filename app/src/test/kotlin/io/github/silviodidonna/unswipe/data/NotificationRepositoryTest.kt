@@ -74,10 +74,21 @@ class NotificationRepositoryTest {
     assertEquals(2, dao.messages.size)
   }
 
-  @Test fun updateInsideStoredHistoryStoresNothingNew() = runTest {
+  @Test fun messageMissingFromTheUpdateIsMarkedDeletedWithoutANewEntry() = runTest {
+    repo.insert(entry(text = "a"), chat("a"))
+    repo.insert(entry(text = "b"), chat("a", "b"))
+    repo.insert(entry(text = "c"), chat("a", "b", "c"))
     repo.insert(entry(text = "d"), chat("a", "b", "c", "d"))
-    repo.insert(entry(text = "d"), chat("b", "c"))
-    assertEquals(4, dao.messages.size)
+    assertNull(repo.insert(entry(text = "c"), chat("a", "c")))
+    assertEquals(4, dao.entries.value.size)
+    assertEquals(listOf(null, 1_000L, null, 1_000L), dao.messages.map { it.deletedTime })
+    assertEquals(listOf(null, 1_000L, null, 1_000L), dao.entries.value.map { it.messageDeletedTime })
+  }
+
+  @Test fun oldMessagesDroppedFromTheFrontAreNotDeleted() = runTest {
+    repo.insert(entry(text = "c"), chat("a", "b", "c"))
+    repo.insert(entry(text = "d"), chat("b", "c", "d"))
+    assertEquals(listOf(null, null, null, null), dao.messages.map { it.deletedTime })
   }
 
   @Test fun resetConversationStoresEverything() = runTest {

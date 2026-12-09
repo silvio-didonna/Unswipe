@@ -193,6 +193,7 @@ fun DetailContent(
             state.messages.forEach { m ->
               Text("${m.sender ?: stringResource(R.string.detail_unknown_sender)} · ${time(m.time)}", style = MaterialTheme.typography.labelMedium)
               Text(highlighted(m.text, terms, marker, onMarker))
+              m.deletedTime?.let { Text(stringResource(R.string.deleted_by_sender) + " · " + time(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
             }
           }
         }

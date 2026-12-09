@@ -54,6 +54,15 @@ class FakeEntryDao : EntryDao() {
 
   override suspend fun latestForKey(key: String) = entries.value.lastOrNull { it.notificationKey == key }
 
+  override suspend fun markMessagesDeleted(ids: List<Long>, time: Long) {
+    for (i in messages.indices) if (messages[i].id in ids) messages[i] = messages[i].copy(deletedTime = time)
+  }
+
+  override suspend fun markEntriesWithDeletedMessages(ids: List<Long>, time: Long) {
+    val entryIds = messages.filter { it.id in ids }.map { it.entryId }.toSet()
+    entries.value = entries.value.map { if (it.id in entryIds) it.copy(messageDeletedTime = time) else it }
+  }
+
   override suspend fun messagesOf(entryId: Long) = messages.filter { it.entryId == entryId }
 
   override suspend fun recentMessagesForKey(key: String, limit: Int): List<MessageEntity> {

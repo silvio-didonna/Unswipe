@@ -26,7 +26,9 @@ _Avoid_: record, log item, history item
 One line of a conversation inside an **Entry**, with its sender and time, for
 chat apps that group several messages in one **Notification**. Chat apps resend
 the whole conversation with every update, so an **Entry** keeps only the
-**Messages** not yet stored for that **Notification**.
+**Messages** not yet stored for that **Notification**. A **Message** that
+later disappears from the middle of the conversation is marked as deleted or
+edited by the sender.
 _Avoid_: line, chat item
 
 **Attachment**:

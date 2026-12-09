@@ -11,6 +11,7 @@ import io.github.silviodidonna.unswipe.data.capture.PrefsCaptureSettings
 import io.github.silviodidonna.unswipe.data.db.EntryDao
 import io.github.silviodidonna.unswipe.data.db.IgnoredAppDao
 import io.github.silviodidonna.unswipe.data.db.MIGRATION_1_2
+import io.github.silviodidonna.unswipe.data.db.MIGRATION_2_3
 import io.github.silviodidonna.unswipe.data.db.UnswipeDatabase
 import io.github.silviodidonna.unswipe.data.settings.DefaultSettingsRepository
 import io.github.silviodidonna.unswipe.data.settings.SettingsRepository
@@ -42,7 +43,7 @@ object DataModule {
     val passphrase = DatabasePassphrase(KeystoreKeyWrapper(), File(context.noBackupFilesDir, "db.key")).get()
     return Room.databaseBuilder(context, UnswipeDatabase::class.java, DATABASE_NAME)
       .openHelperFactory(SupportOpenHelperFactory(passphrase))
-      .addMigrations(MIGRATION_1_2)
+      .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
       .build()
   }
 

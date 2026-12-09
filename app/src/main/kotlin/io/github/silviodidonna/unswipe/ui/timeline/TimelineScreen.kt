@@ -378,7 +378,10 @@ private fun EntryRow(entry: EntryEntity, time: String, query: String, onOpen: (L
     modifier = modifier.padding(horizontal = 16.dp, vertical = 1.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(entry.id, query) },
     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     leadingContent = { AppIcon(entry.packageName, entry.appLabel) },
-    overlineContent = { Text("${entry.appLabel} · $time", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    overlineContent = {
+      val deleted = if (entry.messageDeletedTime != null) " · " + stringResource(R.string.deleted_by_sender) else ""
+      Text("${entry.appLabel} · $time$deleted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+    },
     headlineContent = { Text(highlighted(entry.title ?: entry.text.orEmpty(), terms, marker, onMarker), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     supportingContent = body?.takeIf { entry.title != null }?.let { text ->
       { Text(highlighted(text, terms, marker, onMarker), maxLines = 2, overflow = TextOverflow.Ellipsis) }

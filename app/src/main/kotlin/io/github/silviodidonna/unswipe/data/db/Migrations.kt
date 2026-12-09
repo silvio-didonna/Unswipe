@@ -24,3 +24,11 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     )
   }
 }
+
+/** Adds the markers for Messages the sender took out of a conversation. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("ALTER TABLE message ADD COLUMN deletedTime INTEGER")
+    db.execSQL("ALTER TABLE entry ADD COLUMN messageDeletedTime INTEGER")
+  }
+}

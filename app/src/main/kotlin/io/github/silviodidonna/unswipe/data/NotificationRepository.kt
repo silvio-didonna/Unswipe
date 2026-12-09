@@ -43,8 +43,17 @@ class NotificationRepository @Inject constructor(
   suspend fun store(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Stored? {
     if (ignoredApps.isIgnored(entry.packageName)) return null
     val last = entries.latestForKey(entry.notificationKey)
-    val fresh = if (messages.isEmpty()) messages else newMessages(entries.recentMessagesForKey(entry.notificationKey, HISTORY_LIMIT), messages)
-    if (last != null && last.removalReason == null && last.sameContentAs(entry) && fresh.isEmpty()) return Stored(last.id, isNew = false)
+    val history = if (messages.isEmpty()) emptyList() else entries.recentMessagesForKey(entry.notificationKey, HISTORY_LIMIT)
+    val stored = history.mapTo(HashSet()) { it.identity() }
+    val fresh = messages.filter { it.identity() !in stored }
+    // Apps drop old Messages from the front of the list; one missing from inside it was deleted or edited by the sender.
+    val listed = messages.mapTo(HashSet()) { it.identity() }
+    val oldest = messages.minOfOrNull { it.time }
+    val gone = history.filter { it.deletedTime == null && oldest != null && it.time >= oldest && it.identity() !in listed }
+    if (gone.isNotEmpty()) entries.markDeleted(gone.map { it.id }, entry.postTime)
+    if (last != null && fresh.isEmpty() && (gone.isNotEmpty() || last.removalReason == null && last.sameContentAs(entry))) {
+      return Stored(last.id, isNew = false)
+    }
     return Stored(entries.insertWithMessages(entry, fresh), isNew = true)
   }
 
@@ -146,15 +155,4 @@ class NotificationRepository @Inject constructor(
   }
 }
 
-/**
- * The part of [incoming] not in [history] yet. [incoming] repeats the end of [history] (the app resent the
- * conversation), is already inside it (older Messages were dropped), or is unrelated (a reset): then all of it is new.
- */
-internal fun newMessages(history: List<MessageEntity>, incoming: List<MessageEntity>): List<MessageEntity> {
-  if (history.windowed(incoming.size).any { w -> w.indices.all { w[it].sameContentAs(incoming[it]) } }) return emptyList()
-  for (start in history.indices) {
-    val overlap = history.size - start
-    if (overlap <= incoming.size && (0 until overlap).all { history[start + it].sameContentAs(incoming[it]) }) return incoming.drop(overlap)
-  }
-  return incoming
-}
+private fun MessageEntity.identity() = Triple(sender, time, text)
