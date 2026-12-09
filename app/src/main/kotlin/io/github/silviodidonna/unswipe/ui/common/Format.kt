@@ -32,3 +32,16 @@ fun sampleSize(width: Int, height: Int, maxSide: Int): Int {
   while (maxOf(width, height) / (sample * 2) >= maxSide) sample *= 2
   return sample
 }
+
+/** Compact span such as "23 s", "2 min 5 s" or "1 h 3 min"; negative spans count as zero. Same text in every language. */
+fun formatDuration(millis: Long): String {
+  val total = maxOf(millis, 0) / 1000
+  val h = total / 3600
+  val m = total % 3600 / 60
+  val sec = total % 60
+  return when {
+    h > 0 -> "$h h $m min"
+    m > 0 -> "$m min $sec s"
+    else -> "$sec s"
+  }
+}

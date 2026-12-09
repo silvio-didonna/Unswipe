@@ -31,16 +31,26 @@ class NotificationRepository @Inject constructor(
   private val entries: EntryDao,
   private val ignoredApps: IgnoredAppDao,
 ) {
+  /** Stores a new Entry; returns its id, or null for an Ignored app or an identical update. */
+  suspend fun insert(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Long? =
+    store(entry, messages)?.takeIf { it.isNew }?.entryId
+
   /**
-   * Stores a new Entry; returns its id, or null for an Ignored app or an identical update. Messaging apps resend the
-   * whole conversation with every update, so the Entry keeps only the [messages] not stored yet for this notification.
+   * Like [insert], but an identical update returns the id of the Entry it repeats, with [Stored.isNew] false.
+   * Apps often post the text first and add the image in an identical-looking update.
+   * Messaging apps resend the whole conversation with every update, so the Entry keeps only the [messages] not stored yet for this notification.
    */
-  suspend fun insert(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Long? {
+  suspend fun store(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Stored? {
     if (ignoredApps.isIgnored(entry.packageName)) return null
     val last = entries.latestForKey(entry.notificationKey)
     val fresh = if (messages.isEmpty()) messages else newMessages(entries.recentMessagesForKey(entry.notificationKey, HISTORY_LIMIT), messages)
-    if (last != null && last.removalReason == null && last.sameContentAs(entry) && fresh.isEmpty()) return null
-    return entries.insertWithMessages(entry, fresh)
+    if (last != null && last.removalReason == null && last.sameContentAs(entry) && fresh.isEmpty()) return Stored(last.id, isNew = false)
+    return Stored(entries.insertWithMessages(entry, fresh), isNew = true)
+  }
+
+  data class Stored(val entryId: Long, val isNew: Boolean)
+
+  suspend fun hasAttachments(entryId: Long): Boolean = entries.attachmentsOfEntries(listOf(entryId)).isNotEmpty()
   }
 
   suspend fun addAttachment(entryId: Long, fileName: String, messageId: Long? = null) {

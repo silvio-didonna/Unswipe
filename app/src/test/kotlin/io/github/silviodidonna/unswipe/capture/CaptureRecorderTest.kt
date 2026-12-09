@@ -111,6 +111,15 @@ class CaptureRecorderTest {
     assertEquals(1, loader.loaded.size)
   }
 
+  @Test fun imageArrivingInAnIdenticalUpdateIsStillSaved() = runTest {
+    settings.attachmentsEnabled = true
+    val textOnly = raw().copy(messages = listOf(RawMessage("Ann", 1, "a")))
+    recorder.onPosted(textOnly)
+    recorder.onPosted(textOnly.copy(messages = listOf(RawMessage("Ann", 1, "a", picture))))
+    assertEquals(1, dao.entries.value.size)
+    assertEquals(listOf(1L), dao.attachments.map { it.entryId })
+  }
+
   @Test fun excludedAppGetsNoAttachment() = runTest {
     settings.attachmentsEnabled = true
     settings.attachmentExcludedApps = setOf("com.example.chat")

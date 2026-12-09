@@ -58,6 +58,7 @@ import io.github.silviodidonna.unswipe.R
 import io.github.silviodidonna.unswipe.ui.lock.LocalAppLocked
 import io.github.silviodidonna.unswipe.data.db.EntryEntity
 import io.github.silviodidonna.unswipe.data.db.RemovalReason
+import io.github.silviodidonna.unswipe.ui.common.formatDuration
 import io.github.silviodidonna.unswipe.ui.common.BackButton
 import io.github.silviodidonna.unswipe.ui.common.ConfirmDialog
 import io.github.silviodidonna.unswipe.ui.common.IgnoreAppDialog
@@ -201,7 +202,9 @@ fun DetailContent(
         val removal = entry.removalTime
         Text(
           if (removal == null) stringResource(R.string.detail_not_removed)
-          else stringResource(R.string.detail_removed, time(removal), stringResource(entry.removalReason.label())),
+          else stringResource(
+            R.string.detail_removed, time(removal), stringResource(entry.removalReason.label()), formatDuration(removal - entry.postTime),
+          ),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
