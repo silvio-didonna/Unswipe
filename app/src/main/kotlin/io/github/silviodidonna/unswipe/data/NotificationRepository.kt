@@ -32,13 +32,26 @@ class NotificationRepository @Inject constructor(
   private val ignoredApps: IgnoredAppDao,
 ) {
   /** Stores a new Entry; returns its id, or null for an Ignored app or an identical update. */
-  suspend fun insert(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Long? {
+  suspend fun insert(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Long? =
+    store(entry, messages)?.takeIf { it.isNew }?.entryId
+
+  /**
+   * Like [insert], but an identical update returns the id of the Entry it repeats, with [Stored.isNew] false.
+   * Apps often post the text first and add the image in an identical-looking update.
+   */
+  suspend fun store(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Stored? {
     if (ignoredApps.isIgnored(entry.packageName)) return null
-    val last = entries.latestForKey(entry.notificationKey)
-    if (last != null && last.removalReason == null && last.sameContentAs(entry) && sameMessages(entries.messagesOf(last.id), messages)) {
-      return null
-    }
-    return entries.insertWithMessages(entry, messages)
+    latestIfIdentical(entry, messages)?.let { return Stored(it.id, isNew = false) }
+    return Stored(entries.insertWithMessages(entry, messages), isNew = true)
+  }
+
+  data class Stored(val entryId: Long, val isNew: Boolean)
+
+  suspend fun hasAttachments(entryId: Long): Boolean = entries.attachmentsOfEntries(listOf(entryId)).isNotEmpty()
+
+  private suspend fun latestIfIdentical(entry: EntryEntity, messages: List<MessageEntity>): EntryEntity? {
+    val last = entries.latestForKey(entry.notificationKey) ?: return null
+    return last.takeIf { it.removalReason == null && it.sameContentAs(entry) && sameMessages(entries.messagesOf(it.id), messages) }
   }
 
   suspend fun addAttachment(entryId: Long, fileName: String, messageId: Long? = null) {

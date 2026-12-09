@@ -18,7 +18,8 @@ _Avoid_: sender app, package
 
 **Entry**:
 One stored version of a **Notification**'s content, taken when that content
-changed. Identical updates and progress-only updates do not create an **Entry**.
+changed. Identical updates and progress-only updates do not create an **Entry**
+(an identical update may still add an **Attachment** to the existing one).
 _Avoid_: record, log item, history item
 
 **Message**:

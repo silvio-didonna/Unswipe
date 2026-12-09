@@ -13,7 +13,7 @@ Domain terms are defined in `CONTEXT.md`.
 | 6 | Retention | Configurable 7/30/90 days or never; default 30 | Settled |
 | 7 | Package id | `io.github.silviodidonna.unswipe` (cannot change after the first release) | Settled |
 | 8 | Distribution | First release on GitHub Releases only (signed APK + checksums). F-Droid deferred (#28); Google Play deferred: the registration fee is not paid for now. Play documents (`docs/store/*`, `docs/audits/play-policy.md`) are kept for later | Deferred (F-Droid, Play) |
-| 9 | Entries | One **Entry** per distinct content of a **Notification**; identical and progress-only updates skipped | Settled |
+| 9 | Entries | One **Entry** per distinct content of a **Notification**; identical and progress-only updates skipped, except that an identical update still saves an **Attachment** when the **Entry** has none yet (photos arrive late). The detail shows the visible duration (removal minus post time) | Settled |
 | 10 | Removal | Store **Removal** time and **Removal reason**; filter "swiped by me" | Settled |
 | 11 | Default ignore | Ongoing/foreground-service notifications, group summaries, Unswipe itself. System apps stored, can be ignored per app | Settled |
 | 12 | Messaging notifications | Each **Message** stored with sender and time, searchable individually | Settled |

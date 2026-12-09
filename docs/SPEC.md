@@ -19,11 +19,13 @@ Status: current. Settled choices live in
   notification key.
 - Ignore ongoing notifications and system/own-app notifications by default;
   both are toggles in settings.
-- Deduplicate updates of the same notification (same key and same content).
+- Deduplicate updates of the same notification (same key and same content). An identical update still saves an image when the Entry has none yet (apps attach photos late).
 - Survive reboots and listener disconnects (`requestRebind` when needed).
 
 - Store the removal time and reason (swiped by the user, cancelled by the app,
-  cleared with "clear all"); filter "swiped by me".
+  cleared with "clear all"); filter "swiped by me". The detail shows how long
+  the Entry was visible (removal time minus its post time; for an Entry created
+  by an update, counted from that update).
 - Messaging-style notifications: store each message with sender and time.
 - Store the labels of the notification's buttons as text.
 - Ignore by default: ongoing and foreground-service notifications, group

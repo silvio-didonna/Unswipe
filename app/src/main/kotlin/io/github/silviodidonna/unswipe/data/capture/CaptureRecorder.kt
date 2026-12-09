@@ -20,8 +20,11 @@ class CaptureRecorder @Inject constructor(
 ) {
   suspend fun onPosted(raw: RawNotification) {
     val mapped = mapper.map(raw, settings.captureOngoing) ?: return
-    val entryId = repository.insert(mapped.entry, mapped.messages) ?: return
+    val stored = repository.store(mapped.entry, mapped.messages) ?: return
+    val entryId = stored.entryId
     if (!settings.attachmentsEnabled || raw.packageName in settings.attachmentExcludedApps) return
+    // An identical update repeats an Entry: only add an image it did not have yet (the app may attach it late).
+    if (!stored.isNew && repository.hasAttachments(entryId)) return
     // Only the newest Message photo: older ones were saved with earlier Entries.
     val sources = listOfNotNull(raw.bigPicture, raw.messages.lastOrNull { it.image != null }?.image)
     val saved = sources.map { saveAttachment(entryId, it) }.any { it }
