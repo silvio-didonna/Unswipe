@@ -46,7 +46,8 @@ class NotificationRepositoryTest {
     assertEquals(listOf(1L, 2L), dao.messages.map { it.entryId })
   }
 
-  private fun chat(vararg texts: String) = texts.mapIndexed { i, t -> MessageEntity(entryId = 0, sender = "Ann", time = 100L + i, text = t) }
+  // The time comes from the text, so the same line has the same time in every resend.
+  private fun chat(vararg texts: String) = texts.map { t -> MessageEntity(entryId = 0, sender = "Ann", time = 100L + t.first().code, text = t) }
 
   @Test fun firstNotificationKeepsAllItsMessages() = runTest {
     repo.insert(entry(text = "c"), chat("a", "b", "c"))
