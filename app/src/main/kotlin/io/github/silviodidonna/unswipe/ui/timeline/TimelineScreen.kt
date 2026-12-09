@@ -245,6 +245,7 @@ private fun AppMenu(single: Boolean, onExport: () -> Unit, onIgnore: () -> Unit,
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
   val text: TextFieldState = rememberTextFieldState(query)
