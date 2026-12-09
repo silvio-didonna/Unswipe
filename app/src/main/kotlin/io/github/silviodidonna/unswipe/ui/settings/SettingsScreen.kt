@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
@@ -166,7 +169,7 @@ fun SettingsContent(
   ) {
     Column(Modifier.widthIn(max = MaxContentWidth).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
       SectionCard(stringResource(R.string.settings_retention)) {
-        ChoiceDropdown(RetentionPeriod.entries, state.retention, onRetention, stringResource(R.string.settings_retention)) {
+        ChoiceDropdown(RetentionPeriod.entries, state.retention, onRetention, null) {
           stringResource(it.label())
         }
       }
@@ -234,6 +237,7 @@ fun SettingsContent(
           modifier = Modifier.clickable(onClick = onExport),
           colors = transparentListItemColors(),
           headlineContent = { Text(stringResource(R.string.export_all)) },
+          leadingContent = { Icon(Icons.Filled.Share, contentDescription = null) },
         )
       }
       SectionCard(stringResource(R.string.settings_privacy)) {
@@ -244,6 +248,7 @@ fun SettingsContent(
           modifier = Modifier.clickable(onClick = onPrivacyPolicy),
           colors = transparentListItemColors(),
           headlineContent = { Text(stringResource(R.string.privacy_policy_open)) },
+          leadingContent = { Icon(Icons.Filled.Info, contentDescription = null) },
         )
       }
       SectionCard(stringResource(R.string.settings_danger)) {
@@ -309,6 +314,7 @@ private fun <T> ChoiceSegments(options: List<T>, selected: T, onSelect: (T) -> U
       SegmentedButton(
         selected = option == selected,
         onClick = { onSelect(option) },
+        modifier = Modifier.heightIn(min = 48.dp),
         shape = SegmentedButtonDefaults.itemShape(index, options.size),
         icon = {},
       ) { Text(label(option), maxLines = 1) }

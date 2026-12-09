@@ -15,8 +15,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -37,28 +36,28 @@ import io.github.silviodidonna.unswipe.data.db.AppSummary
 import io.github.silviodidonna.unswipe.ui.common.AppIcon
 
 /**
- * The app filter as chips: one removable input chip per selected app (Material 3: input chips show user selections),
- * then a filter chip that opens the picker. Chips go in a scrolling Row of the caller.
+ * The app filter as filter chips (Material 3: filter chips refine content): the chip that opens the picker comes first,
+ * so it never scrolls out of view, then one removable chip per selected app. Chips go in a scrolling Row of the caller.
  */
 @Composable
 fun AppFilterChips(state: TimelineUiState, onToggle: (String) -> Unit, onOpenPicker: () -> Unit) {
-  state.packages.forEach { pkg ->
-    val label = state.labelOf(pkg)
-    InputChip(
-      selected = true,
-      onClick = { onToggle(pkg) },
-      label = { Text(label) },
-      trailingIcon = {
-        // Announced as part of the chip ("Chat, Remove Chat from the filter, selected"); the whole chip is the 48 dp target.
-        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.filter_remove_app, label), modifier = Modifier.size(InputChipDefaults.IconSize))
-      },
-    )
-  }
   FilterChip(
     selected = state.packages.isNotEmpty(),
     onClick = onOpenPicker,
     label = { Text(stringResource(R.string.filter_app)) },
   )
+  state.packages.forEach { pkg ->
+    val label = state.labelOf(pkg)
+    FilterChip(
+      selected = true,
+      onClick = { onToggle(pkg) },
+      label = { Text(label) },
+      trailingIcon = {
+        // Announced as part of the chip ("Chat, Remove Chat from the filter, selected"); the whole chip is the 48 dp target.
+        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.filter_remove_app, label), modifier = Modifier.size(FilterChipDefaults.IconSize))
+      },
+    )
+  }
 }
 
 /**
