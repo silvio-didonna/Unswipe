@@ -3,6 +3,7 @@ package io.github.silviodidonna.unswipe.ui
 import io.github.silviodidonna.unswipe.data.entry
 import io.github.silviodidonna.unswipe.ui.common.TimelineItem
 import io.github.silviodidonna.unswipe.ui.common.daySeparator
+import io.github.silviodidonna.unswipe.ui.common.formatDuration
 import io.github.silviodidonna.unswipe.ui.common.sampleSize
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -36,5 +37,12 @@ class FormatTest {
     assertEquals(1, sampleSize(1080, 600, 1080))
     assertEquals(2, sampleSize(2200, 1000, 1080))
     assertEquals(4, sampleSize(4400, 100, 1080))
+  }
+
+  @Test fun durationIsCompact() {
+    assertEquals("0 s", formatDuration(-5))
+    assertEquals("23 s", formatDuration(23_900))
+    assertEquals("2 min 5 s", formatDuration(125_000))
+    assertEquals("1 h 3 min", formatDuration(3_780_000))
   }
 }
