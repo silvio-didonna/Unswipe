@@ -60,7 +60,7 @@ fun rememberExportLauncher(onExport: (ExportFormat, () -> Unit, () -> OutputStre
 @Composable
 fun ExportDialog(visible: Boolean, onDismiss: () -> Unit, onChoose: (ExportFormat) -> Unit) {
   if (!visible || LocalAppLocked.current) return
-  var format by rememberSaveable { mutableStateOf(ExportFormat.Json.name) }
+  var format by rememberSaveable { mutableStateOf(ExportFormat.Json) }
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.export_title)) },
@@ -69,16 +69,16 @@ fun ExportDialog(visible: Boolean, onDismiss: () -> Unit, onChoose: (ExportForma
         Text(stringResource(R.string.export_warning), modifier = Modifier.padding(bottom = 8.dp))
         for ((option, label) in listOf(ExportFormat.Csv to R.string.export_csv, ExportFormat.Json to R.string.export_json)) {
           Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = format == option.name, role = Role.RadioButton, onClick = { format = option.name }),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = format == option, role = Role.RadioButton, onClick = { format = option }),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            RadioButton(selected = format == option.name, onClick = null)
+            RadioButton(selected = format == option, onClick = null)
             Text(stringResource(label), modifier = Modifier.padding(start = 12.dp))
           }
         }
       }
     },
-    confirmButton = { TextButton(onClick = { onChoose(ExportFormat.valueOf(format)) }) { Text(stringResource(R.string.export_title)) } },
+    confirmButton = { TextButton(onClick = { onChoose(format) }) { Text(stringResource(R.string.export_title)) } },
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
   )
 }
