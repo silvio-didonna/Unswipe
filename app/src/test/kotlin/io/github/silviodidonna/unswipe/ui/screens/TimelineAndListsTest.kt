@@ -20,6 +20,9 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -65,10 +68,11 @@ class TimelineAndListsTest {
     onExport: () -> Unit = {},
     onToggle: (String) -> Unit = {},
     onClear: () -> Unit = {},
+    onQuery: (String) -> Unit = {},
   ) = rule.setContent {
     TestTheme {
       TimelineContent(
-        state = state, items = pagingItems(list, loading), snackbar = SnackbarHostState(), onQueryChange = {}, onSwipedOnlyChange = onSwipedOnly, onAppToggled = onToggle, onAppFilterCleared = onClear,
+        state = state, items = pagingItems(list, loading), snackbar = SnackbarHostState(), onQueryChange = onQuery, onSwipedOnlyChange = onSwipedOnly, onAppToggled = onToggle, onAppFilterCleared = onClear,
         onOpenEntry = onOpenEntry, onOpenApps = {}, onOpenSettings = {}, onBack = onBack, onExport = onExport,
         onIgnore = {}, onDelete = {},
       )
@@ -171,6 +175,27 @@ class TimelineAndListsTest {
     rule.onNode(hasContentDescription(str(R.string.filter_remove_app, "Mail")), useUnmergedTree = true).assertExists()
     rule.onNodeWithText("Mail").performClick()
     assertEquals(listOf("com.example.mail"), toggled)
+  }
+
+  @Test fun searchBarReportsTypedTextClearsAndSubmitsWithTheSearchImeAction() {
+    val queries = mutableListOf<String>()
+    timeline(TimelineUiState(), items, onQuery = { queries += it })
+    val field = rule.onNode(hasSetTextAction())
+    field.performTextInput("lunch")
+    rule.waitForIdle()
+    assertEquals("lunch", queries.last())
+    field.performImeAction()
+    rule.onNodeWithContentDescription(str(R.string.clear_search)).performClick()
+    rule.waitForIdle()
+    assertEquals("", queries.last())
+    rule.onNodeWithContentDescription(str(R.string.clear_search)).assertDoesNotExist()
+  }
+
+  @Test fun appsChipComesBeforeTheSelectedAppChips() {
+    timeline(TimelineUiState(packages = setOf("com.example.chat", "com.example.mail"), apps = apps), items)
+    val appsLeft = rule.onNodeWithText(str(R.string.filter_app)).fetchSemanticsNode().boundsInRoot.left
+    assertTrue(appsLeft < rule.onNodeWithText("Chat").fetchSemanticsNode().boundsInRoot.left)
+    assertTrue(appsLeft < rule.onNodeWithText("Mail").fetchSemanticsNode().boundsInRoot.left)
   }
 
   @Test fun noAppChipsOnAnAppScreen() {

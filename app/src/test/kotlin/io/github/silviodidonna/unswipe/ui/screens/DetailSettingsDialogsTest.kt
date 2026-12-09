@@ -173,6 +173,16 @@ class DetailSettingsDialogsTest {
     assertEquals(ExportFormat.Csv, chosen)
   }
 
+  @Test fun exportDialogFormatsAreRadiosWithJsonDefaultAndReselectable() {
+    var chosen: ExportFormat? = null
+    rule.setContent { TestTheme { ExportDialog(visible = true, onDismiss = {}, onChoose = { chosen = it }) } }
+    rule.onNodeWithText(str(R.string.export_json)).assertIsSelected()
+    rule.onNodeWithText(str(R.string.export_csv)).assertIsNotSelected().performClick().assertIsSelected()
+    rule.onNodeWithText(str(R.string.export_json)).assertIsNotSelected().performClick().assertIsSelected()
+    rule.onNode(hasText(str(R.string.export_title)) and hasClickAction()).performClick()
+    assertEquals(ExportFormat.Json, chosen)
+  }
+
   @Test fun exportDialogHiddenWhileNotVisibleAndCancelDismisses() {
     var dismissed = false
     rule.setContent { TestTheme { ExportDialog(visible = false, onDismiss = { dismissed = true }, onChoose = {}) } }
