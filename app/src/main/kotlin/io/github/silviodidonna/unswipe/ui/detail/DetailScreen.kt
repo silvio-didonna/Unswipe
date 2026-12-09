@@ -195,8 +195,9 @@ fun DetailContent(
         val removal = entry.removalTime
         Text(
           if (removal == null) stringResource(R.string.detail_not_removed)
-          else stringResource(R.string.detail_removed, time(removal), stringResource(entry.removalReason.label())) +
-            " · " + stringResource(R.string.detail_visible_for, formatDuration(removal - entry.postTime)),
+          else stringResource(
+            R.string.detail_removed, time(removal), stringResource(entry.removalReason.label()), formatDuration(removal - entry.postTime),
+          ),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

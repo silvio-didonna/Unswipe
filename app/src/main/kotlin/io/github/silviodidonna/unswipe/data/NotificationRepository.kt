@@ -33,8 +33,7 @@ class NotificationRepository @Inject constructor(
 ) {
   /** Stores a new Entry; returns its id, or null for an Ignored app or an identical update. */
   suspend fun insert(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Long? =
-    if (ignoredApps.isIgnored(entry.packageName) || identicalLatest(entry, messages) != null) null
-    else entries.insertWithMessages(entry, messages)
+    store(entry, messages)?.takeIf { it.isNew }?.entryId
 
   /**
    * Like [insert], but an identical update returns the id of the Entry it repeats, with [Stored.isNew] false.
@@ -42,15 +41,15 @@ class NotificationRepository @Inject constructor(
    */
   suspend fun store(entry: EntryEntity, messages: List<MessageEntity> = emptyList()): Stored? {
     if (ignoredApps.isIgnored(entry.packageName)) return null
-    identicalLatest(entry, messages)?.let { return Stored(it.id, isNew = false) }
+    latestIfIdentical(entry, messages)?.let { return Stored(it.id, isNew = false) }
     return Stored(entries.insertWithMessages(entry, messages), isNew = true)
   }
 
-  class Stored(val entryId: Long, val isNew: Boolean)
+  data class Stored(val entryId: Long, val isNew: Boolean)
 
   suspend fun hasAttachments(entryId: Long): Boolean = entries.attachmentsOfEntries(listOf(entryId)).isNotEmpty()
 
-  private suspend fun identicalLatest(entry: EntryEntity, messages: List<MessageEntity>): EntryEntity? {
+  private suspend fun latestIfIdentical(entry: EntryEntity, messages: List<MessageEntity>): EntryEntity? {
     val last = entries.latestForKey(entry.notificationKey) ?: return null
     return last.takeIf { it.removalReason == null && it.sameContentAs(entry) && sameMessages(entries.messagesOf(it.id), messages) }
   }

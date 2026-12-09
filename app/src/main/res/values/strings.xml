@@ -55,8 +55,7 @@
     <string name="detail_actions">Buttons</string>
     <string name="detail_attachments">Images</string>
     <string name="detail_not_removed">Not removed when it was saved</string>
-    <string name="detail_removed">Removed %1$s: %2$s</string>
-    <string name="detail_visible_for">Visible for %1$s</string>
+    <string name="detail_removed">Removed %1$s: %2$s · Visible for %3$s</string>
     <string name="reason_swiped">swiped by you</string>
     <string name="reason_cancelled">cancelled by the app</string>
     <string name="reason_cleared">cleared with clear all</string>
